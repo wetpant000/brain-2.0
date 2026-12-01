@@ -15,7 +15,7 @@
   always_run: true
 - id: whack-commit-msg
   name: wHACKiest commit message check
-  description: Make sure the first line is '<prefix>: <description>', adding or mapping the prefix when missing.
+  description: "Make sure the first line is '<prefix>: <description>', adding or mapping the prefix when missing."
   entry: tools/whackiest/whack.py commit-msg
   language: script
   stages: [commit-msg]
