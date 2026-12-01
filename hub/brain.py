@@ -1,5 +1,6 @@
 """On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
 Only one Ollama model is resident at a time; context, output and threads are capped."""
+import difflib
 import os
 import re
 from datetime import datetime, timedelta
@@ -34,6 +35,29 @@ def mulaw_decode(data: bytes) -> np.ndarray:
     sample = (((mantissa.astype(np.int32) << 3) + 0x84) << exponent) - 0x84
     sample = np.where(sign != 0, -sample, sample)
     return sample.astype(np.float32) / 32768.0
+
+
+SNAPSHOT_RX = re.compile(r"\b(take|click|capture|grab|snap|shoot)\b[\w\s]{0,20}?\b(snap ?shot|photo|picture|pic|image)\b"
+                         r"|^\W*(snap ?shot|take (a )?(photo|picture))\W*$", re.I)
+
+
+SNAPSHOT_PHRASES = ["take a snapshot", "take snapshot", "snapshot", "take a photo", "take a picture",
+                    "click a photo", "click a picture", "capture a photo"]
+
+
+def is_snapshot_command(text: str) -> bool:
+    """'Take a snapshot', 'click a photo', 'snapshot'... said to the pendant or typed in Ask.
+    Short phrases are matched loosely too, because speech-to-text mishears them ('take us up shot')."""
+    if not text or len(text.split()) > 8:
+        return False
+    if SNAPSHOT_RX.search(text):
+        return True
+    words = re.sub(r"[^a-z ]", "", text.lower()).split()
+    words = [w for w in words if w not in ("please", "pendant", "hey", "ok", "okay", "can", "you", "now")]
+    if not 1 <= len(words) <= 5:
+        return False
+    said = "".join(words)
+    return max(difflib.SequenceMatcher(None, said, p.replace(" ", "")).ratio() for p in SNAPSHOT_PHRASES) >= 0.8
 
 
 def _whisper_text(audio: np.ndarray) -> str:

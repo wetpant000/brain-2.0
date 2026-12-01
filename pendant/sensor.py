@@ -72,6 +72,9 @@ class Sensor:
                 self.trigger(with_voice=False)
             elif ev == "blocked":
                 self.status = "tap ignored: pendant moving (blur filter)"
+        elif sub == "cmd" and msg.get("cmd") == "snap":  # voice command "take a snapshot", relayed by the phone
+            self.status = "snapshot requested by voice"
+            self.trigger(with_voice=False)
         elif sub == "cmd" and msg.get("cmd") == "haptic":
             self.haptic_until, self.haptic_label = time.time() + 0.8, msg.get("pattern", "")
 

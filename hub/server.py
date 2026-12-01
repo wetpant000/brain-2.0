@@ -114,6 +114,11 @@ async def handle_capture(msg: dict):
         transcript = msg.get("text", "")
         if audio and not transcript:
             transcript = await asyncio.to_thread(brain.transcribe, audio)
+        if not image and brain.is_snapshot_command(transcript):
+            # voice command: ask the pendant (through the phone) to take a photo; the photo arrives as a new capture
+            await broadcast({"type": "command", "cmd": "snapshot", "heard": transcript})
+            await broadcast({"type": "status", "id": eid, "stage": "idle"})
+            return
         caption = await asyncio.to_thread(brain.describe, image) if image else ""
 
         await broadcast({"type": "status", "id": eid, "stage": "thinking"})
@@ -147,6 +152,9 @@ async def handle_ask(ws: WebSocket, msg: dict):
                 return
         if not question:
             text = "Sorry, I didn't catch that. Try again a little closer to the phone."
+        elif brain.is_snapshot_command(question):
+            await broadcast({"type": "command", "cmd": "snapshot", "heard": question})
+            text = "📸 Taking a snapshot with your pendant. It will appear in Memory in a few seconds."
         else:
             text = await asyncio.to_thread(chat.answer, question, msg.get("history") or [], vault.actions(), vault.entries())
     try:
