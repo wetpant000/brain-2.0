@@ -165,10 +165,10 @@ Without Wokwi, press Space or P in the laptop camera window.
 
 ## Technical reference
 
-<!-- whack:auto:stack fp=5c6338ac02 -->
+<!-- whack:auto:stack fp=3e6d0f75df -->
 ## Tech stack
 
-**Languages:** Python (19 files), Kotlin (14 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
+**Languages:** Python (19 files), Kotlin (15 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
 
 | Technology | Used for |
 |---|---|
@@ -248,22 +248,23 @@ Components in the circuit:
 - **Vault** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
 <!-- whack:end -->
 
-<!-- whack:auto:permissions fp=baf13652c9 -->
+<!-- whack:auto:permissions fp=94ab1e7f87 -->
 ## Permissions
 
 - `ACCESS_NETWORK_STATE`
 - `INTERNET`
 - `READ_CALENDAR`
+- `RECORD_AUDIO`
 - `WAKE_LOCK`
 - `WRITE_CALENDAR`
 <!-- whack:end -->
 
-<!-- whack:auto:structure fp=99a2f23e0b -->
+<!-- whack:auto:structure fp=76c4b0c289 -->
 ## Project structure
 
-- `android/`: 24 files, Kotlin
+- `android/`: 25 files, Kotlin
 - `deck/`: 15 files, HTML
-- `demo/`: 23 files
+- `demo/`: 25 files
 - `hub/`: 7 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
 - `pendant/`: 7 files, Python. Encrypted MQTT link shared by the laptop sensor (and tests).
 - `tools/`: 10 files, Python
