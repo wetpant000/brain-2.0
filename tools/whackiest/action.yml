@@ -10,23 +10,27 @@ inputs:
   readme:
     description: README file to generate or update
     default: README.md
-  model:
-    description: "GitHub Models model used to write prose (needs permissions models: read); deterministic text is used if unavailable"
-    default: openai/gpt-4.1-mini
+  llm-url:
+    description: "Optional OpenAI-compatible chat completions URL (Azure AI Foundry, OpenRouter, Groq, Ollama /v1...). Empty = deterministic text"
+    default: ""
+  llm-model:
+    description: Model name for llm-url
+    default: ""
+  llm-key:
+    description: API key for llm-url (pass a secret)
+    default: ""
   commit:
     description: Commit and push the updated README
     default: "true"
-  token:
-    description: Token for GitHub Models and for pushing
-    default: ${{ github.token }}
 runs:
   using: composite
   steps:
     - name: Generate README
       shell: bash
       env:
-        GITHUB_TOKEN: ${{ inputs.token }}
-        WHACK_GITHUB_MODEL: ${{ inputs.model }}
+        WHACK_LLM_URL: ${{ inputs.llm-url }}
+        WHACK_LLM_MODEL: ${{ inputs.llm-model }}
+        WHACK_LLM_KEY: ${{ inputs.llm-key }}
         WHACK_PROBLEM: ${{ inputs.problem-statement }}
         WHACK_README: ${{ inputs.readme }}
       run: python3 "$GITHUB_ACTION_PATH/whack.py" readme --problem "$WHACK_PROBLEM" --out "$WHACK_README"

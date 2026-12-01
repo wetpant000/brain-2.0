@@ -18,7 +18,7 @@ Other commands: `whack.py suggest` (dry run with reasons) and `whack.py commit` 
 
 **How it classifies.** Every staged file is scored per category from its path (tests, docs, `experiments/`, UI folders, build files), its change type (new, renamed, deleted) and the lines it adds or removes (fix guards, cache/batching, style properties, model and prompt code, new functions). Scores are weighted by change size and summed. The result is explainable: the editor shows each file's category and why.
 
-**Ambiguous or mixed changes.** When the top two categories are close, the message keeps the dominant prefix, lists the other category in the body (`- also polish: ...`), and the comments suggest the exact `git add` commands to split it into separate commits. With an LLM available, it breaks the tie.
+**Ambiguous or mixed changes.** When the top two categories are close, the message keeps the dominant prefix, lists the other category in the body (`- also polish: ...`), and the comments suggest the exact `git add` commands to split it into separate commits. With an LLM available (Ollama locally, or `WHACK_LLM_URL`), it breaks the tie and writes the wording; the result is validated and falls back to deterministic text if the model returns junk.
 
 | Prefix | Purpose |
 |---|---|
@@ -35,11 +35,15 @@ Other commands: `whack.py suggest` (dry run with reasons) and `whack.py commit` 
 ## 2. Personalized README (GitHub Action)
 
 ```yaml
-permissions: { contents: write, models: read }
+permissions: { contents: write }
 steps:
   - uses: actions/checkout@v4
   - uses: wetpant000/pendant-mcp/tools/whackiest@main   # or ./tools/whackiest in this repo
-    with: { problem-statement: PROBLEM_STATEMENT.md }
+    with:
+      problem-statement: PROBLEM_STATEMENT.md
+      llm-url: ${{ vars.WHACK_LLM_URL }}        # optional, any OpenAI-compatible endpoint
+      llm-model: ${{ vars.WHACK_LLM_MODEL }}
+      llm-key: ${{ secrets.WHACK_LLM_KEY }}
 ```
 
 It reads the problem statement and the repository (manifests, routes, MCP tools, CLI commands, app screens, model names, crypto, protocols, hardware diagrams), decides the project type (AI/ML, fintech, web, developer tool, mobile, IoT, or a mix), and writes sections for that type:
@@ -53,7 +57,7 @@ It reads the problem statement and the repository (manifests, routes, MCP tools,
 | Mobile | App screens, Permissions |
 | IoT | Hardware, Communication |
 
-Every README also gets Overview, Key features, Tech stack, Getting started and Project structure, unless a human already wrote that section (matched by heading, e.g. "Run it" counts as Getting started). Human text is never edited. Generated sections sit between `<!-- whack:auto -->` markers with a fingerprint of their facts, so they are only rewritten when the code they describe changes. Prose comes from GitHub Models in Actions (or Ollama locally); without a model it falls back to deterministic text.
+Every README also gets Overview, Key features, Tech stack, Getting started and Project structure, unless a human already wrote that section (matched by heading, e.g. "Run it" counts as Getting started). Human text is never edited. Generated sections sit between `<!-- whack:auto -->` markers with a fingerprint of their facts, so they are only rewritten when the code they describe changes. Prose for the Overview comes from an optional OpenAI-compatible endpoint in CI (or Ollama locally); without one it uses deterministic text built from the problem statement. (GitHub Models, the obvious free choice, was retired on 2026-07-30.)
 
 Run locally: `python3 tools/whackiest/whack.py readme --problem PROBLEM_STATEMENT.md`.
 

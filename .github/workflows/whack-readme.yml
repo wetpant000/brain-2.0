@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: write
-  models: read
 
 concurrency:
   group: whack-readme
@@ -25,3 +24,7 @@ jobs:
       - uses: ./tools/whackiest
         with:
           problem-statement: PROBLEM_STATEMENT.md
+          # optional AI prose: set repository variables WHACK_LLM_URL / WHACK_LLM_MODEL and secret WHACK_LLM_KEY
+          llm-url: ${{ vars.WHACK_LLM_URL }}
+          llm-model: ${{ vars.WHACK_LLM_MODEL }}
+          llm-key: ${{ secrets.WHACK_LLM_KEY }}

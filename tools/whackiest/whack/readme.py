@@ -318,8 +318,10 @@ def sec_overview(f: dict) -> str:
     facts = (f"Project: {_title(f['name'])}\nCategories: {cats}\nProblem statement:\n{f['problem'][:3000]}\n"
              f"Technologies: {', '.join(t[0] for t in f['tech'][:15])}\n"
              f"Features found in code: {'; '.join(x[0] + ': ' + x[1] for x in f['features'][:10])}")
+    global LLM_USED
     text = llm.chat("You write the Overview section of a README. Use only the facts given. Two short paragraphs: "
                     "the problem, then what this project does and how. Plain, specific, no hype, no headings.", facts, 350)
+    LLM_USED = bool(text)
     if not text:
         paras = [re.sub(r"\s+", " ", p.strip()) for p in re.split(r"\n\s*\n", f["problem"])
                  if p.strip() and not p.strip().startswith(("#", "-", "*"))]
@@ -457,6 +459,7 @@ def sec_structure(f: dict) -> str:
 
 
 WRITERS = {k: globals()["sec_" + k] for k in SECTIONS}
+LLM_USED = False  # set by writers that use the LLM
 
 
 def plan(f: dict) -> list:
@@ -480,7 +483,7 @@ def _section_facts(key: str, f: dict) -> str:
 
 # ------------------------------------------------------------------ merging into an existing README
 
-AUTO_RX = re.compile(r"<!-- whack:auto:(\w+) fp=(\w+) -->\n(.*?)\n<!-- whack:end -->\n?", re.S)
+AUTO_RX = re.compile(r"<!-- whack:auto:(\w+) fp=(\w+)(?: src=(\w+))? -->\n(.*?)\n<!-- whack:end -->\n?", re.S)
 
 
 def _norm(h: str) -> str:
@@ -499,23 +502,29 @@ def _human_keys(md: str) -> set:
 
 
 def build(f: dict, existing: str) -> str:
-    old = {m.group(1): (m.group(2), m.group(0)) for m in AUTO_RX.finditer(existing)}
+    global LLM_USED
+    old = {m.group(1): (m.group(2), m.group(0), m.group(3) or "plain") for m in AUTO_RX.finditer(existing)}
+    can_llm = llm.backend() is not None
     human = _human_keys(existing)
     wanted = [k for k in plan(f) if k not in human]
     blocks = {}
     for k in wanted:
         fp = _section_facts(k, f)
-        if k in old and old[k][0] == fp:
-            blocks[k] = old[k][1].rstrip("\n") + "\n"  # facts unchanged: keep the text (no churn)
+        # facts unchanged: keep the text (no churn), unless it was plain text and an LLM is now available
+        if k in old and old[k][0] == fp and (old[k][2] == "llm" or not can_llm or k != "overview"):
+            blocks[k] = old[k][1].rstrip("\n") + "\n"
         else:
-            blocks[k] = f"<!-- whack:auto:{k} fp={fp} -->\n## {SECTIONS[k][0]}\n\n{WRITERS[k](f).strip()}\n<!-- whack:end -->\n"
+            LLM_USED = False
+            text = WRITERS[k](f).strip()
+            src = " src=llm" if LLM_USED else ""
+            blocks[k] = f"<!-- whack:auto:{k} fp={fp}{src} -->\n## {SECTIONS[k][0]}\n\n{text}\n<!-- whack:end -->\n"
 
     if not existing.strip():
         body = "\n".join(blocks[k] for k in wanted)
         return f"# {_title(f['name'])}\n\n{body}\n{FOOTER}"
 
     doc = existing
-    for k, (_, text) in old.items():  # refresh in place, drop sections no longer planned
+    for k, (_, text, _src) in old.items():  # refresh in place, drop sections no longer planned
         doc = doc.replace(text, (blocks.pop(k) + "\n") if k in blocks else "", 1)
     doc = doc.replace(FOOTER, "").rstrip() + "\n"
     head = [blocks.pop(k) for k in HEAD if k in blocks]
