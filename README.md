@@ -4,8 +4,6 @@
 
 Pendant MCP is a private AI wearable that turns what you say and see into real actions: calendar events, to-dos, notes, expenses and meals. You tap the pendant, speak or snap a photo, and an AI agent running on **your own computer** proposes what to do. Nothing happens until you approve it on your phone, and no AI cloud ever hears your voice or sees your photos.
 
-
-
 ## What is Pendant MCP
 
 Today's AI wearables stream your conversations to a server, mostly hand you a transcript, and charge a monthly fee. Pendant MCP does the opposite:
@@ -165,10 +163,10 @@ Without Wokwi, press Space or P in the laptop camera window.
 
 ## Technical reference
 
-<!-- whack:auto:stack fp=7858473a34 -->
+<!-- whack:auto:stack fp=c2d2629baa -->
 ## Tech stack
 
-**Languages:** Python (18 files), HTML (13 files), Kotlin (12 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
+**Languages:** Python (18 files), Kotlin (13 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
 
 | Technology | Used for |
 |---|---|
@@ -257,10 +255,10 @@ Components in the circuit:
 - `WRITE_CALENDAR`
 <!-- whack:end -->
 
-<!-- whack:auto:structure fp=1015747c33 -->
+<!-- whack:auto:structure fp=179464fe21 -->
 ## Project structure
 
-- `android/`: 20 files, Kotlin
+- `android/`: 23 files, Kotlin
 - `deck/`: 15 files, HTML
 - `demo/`: 17 files
 - `hub/`: 6 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
