@@ -1,0 +1,27 @@
+name: wHACKiest README
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - README.md
+      - "demo/**"
+      - "deck/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: whack-readme
+  cancel-in-progress: true
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./tools/whackiest
+        with:
+          problem-statement: PROBLEM_STATEMENT.md

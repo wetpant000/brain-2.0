@@ -1,0 +1,22 @@
+# Use from any repository with the pre-commit framework:
+#   repos:
+#     - repo: https://github.com/wetpant000/pendant-mcp
+#       rev: main
+#       hooks:
+#         - id: whack-suggest
+#         - id: whack-commit-msg
+#   pre-commit install --hook-type prepare-commit-msg --hook-type commit-msg
+- id: whack-suggest
+  name: wHACKiest commit suggestion
+  description: Classify staged changes and pre-fill a wHACKiest commit message to review and edit.
+  entry: tools/whackiest/whack.py prepare-commit-msg
+  language: script
+  stages: [prepare-commit-msg]
+  always_run: true
+- id: whack-commit-msg
+  name: wHACKiest commit message check
+  description: Make sure the first line is '<prefix>: <description>', adding or mapping the prefix when missing.
+  entry: tools/whackiest/whack.py commit-msg
+  language: script
+  stages: [commit-msg]
+  always_run: true

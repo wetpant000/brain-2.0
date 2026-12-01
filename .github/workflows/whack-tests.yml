@@ -1,0 +1,14 @@
+name: wHACKiest tests
+
+on:
+  push:
+    paths: ["tools/whackiest/**"]
+  pull_request:
+    paths: ["tools/whackiest/**"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: WHACK_LLM=off python3 -m unittest discover -s tools/whackiest/tests -v

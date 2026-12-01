@@ -1,0 +1,46 @@
+name: wHACKiest README
+description: Generate or update a project-specific README from the hackathon problem statement and the repository contents.
+branding:
+  icon: book-open
+  color: blue
+inputs:
+  problem-statement:
+    description: Path to the problem statement (auto-detected when empty, e.g. PROBLEM_STATEMENT.md)
+    default: ""
+  readme:
+    description: README file to generate or update
+    default: README.md
+  model:
+    description: GitHub Models model used to write prose (needs `permissions: models: read`); deterministic text is used if unavailable
+    default: openai/gpt-4.1-mini
+  commit:
+    description: Commit and push the updated README
+    default: "true"
+  token:
+    description: Token for GitHub Models and for pushing
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - name: Generate README
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        WHACK_GITHUB_MODEL: ${{ inputs.model }}
+        WHACK_PROBLEM: ${{ inputs.problem-statement }}
+        WHACK_README: ${{ inputs.readme }}
+      run: python3 "$GITHUB_ACTION_PATH/whack.py" readme --problem "$WHACK_PROBLEM" --out "$WHACK_README"
+    - name: Commit README
+      if: inputs.commit == 'true'
+      shell: bash
+      env:
+        WHACK_README: ${{ inputs.readme }}
+      run: |
+        if git diff --quiet -- "$WHACK_README" && [ -z "$(git ls-files --others --exclude-standard -- "$WHACK_README")" ]; then
+          echo "README already up to date"; exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- "$WHACK_README"
+        git commit -m "scribble: refresh README from project changes"
+        git push
