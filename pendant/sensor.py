@@ -31,6 +31,24 @@ def mulaw_encode(pcm: np.ndarray) -> bytes:
     return (~(sign | (exponent << 4) | mantissa) & 0xFF).astype(np.uint8).tobytes()
 
 
+def mic_chunks():
+    """100 ms blocks of 16 kHz mono 16-bit audio. Uses sounddevice (Windows, macOS, Linux with PortAudio),
+    else Linux `arecord`. The generator's cleanup stops the recording when the caller breaks out."""
+    try:
+        import sounddevice as sd
+        with sd.InputStream(samplerate=16000, channels=1, dtype="int16", blocksize=1600) as stream:
+            while True:
+                block, _ = stream.read(1600)
+                yield block[:, 0].copy()
+    except (ImportError, OSError):
+        proc = subprocess.Popen(["arecord", "-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "raw"], stdout=subprocess.PIPE)
+        try:
+            while chunk := proc.stdout.read(3200):
+                yield np.frombuffer(chunk, np.int16)
+        finally:
+            proc.terminate()
+
+
 class Sensor:
     def __init__(self):
         self.kill = False
@@ -64,22 +82,16 @@ class Sensor:
         threading.Thread(target=self.capture, args=(with_voice,), daemon=True).start()
 
     def record_voice(self) -> bytes:
-        proc = subprocess.Popen(["arecord", "-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "raw"], stdout=subprocess.PIPE)
         buf, start, last_voice, heard = bytearray(), time.time(), time.time(), False
-        try:
-            while time.time() - start < MAX_REC and not self.kill:
-                chunk = proc.stdout.read(3200)  # 100 ms
-                if not chunk:
-                    break
-                pcm = np.frombuffer(chunk, np.int16)
-                buf += mulaw_encode(pcm)
-                if np.abs(pcm.astype(np.int32)).mean() > 600:
-                    heard, last_voice = True, time.time()
-                self.status = f"listening {time.time() - start:.1f}s" + (" (speech)" if heard else "")
-                if heard and time.time() - last_voice > SILENCE_STOP:
-                    break
-        finally:
-            proc.terminate()
+        for pcm in mic_chunks():
+            if time.time() - start >= MAX_REC or self.kill:
+                break
+            buf += mulaw_encode(pcm)
+            if np.abs(pcm.astype(np.int32)).mean() > 600:
+                heard, last_voice = True, time.time()
+            self.status = f"listening {time.time() - start:.1f}s" + (" (speech)" if heard else "")
+            if heard and time.time() - last_voice > SILENCE_STOP:
+                break
         return bytes(buf)
 
     def capture(self, with_voice: bool):

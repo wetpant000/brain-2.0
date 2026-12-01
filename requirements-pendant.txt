@@ -1,0 +1,8 @@
+# Laptop A: the pendant (camera + mic + encrypted MQTT link). No AI models needed.
+paho-mqtt==2.2.0
+opencv-python==5.1.0.95
+numpy==2.4.6
+cryptography==50.0.2
+qrcode==8.2
+pillow==13.0.0
+sounddevice==0.5.2   # microphone on Windows/macOS; Linux can use arecord instead

@@ -203,7 +203,12 @@ def main():
     qr.print_ascii(invert=True)
     qrcode.make(payload).save(VAULT_DIR / "pairing.png")
     print(f"\nPendant Home Hub on wss://{ip}:{PORT}/ws  (vault: {VAULT_DIR})")
-    print(f"Pairing QR also saved to {VAULT_DIR / 'pairing.png'}\n")
+    print(f"Pairing QR also saved to {VAULT_DIR / 'pairing.png'}")
+    print(f"Models: Ollama at {os.environ.get('OLLAMA_HOST', 'http://localhost:11434')} (set OLLAMA_HOST to use your own model server)")
+    print("If the phone can't connect:\n"
+          f"  - phone and this laptop on the same Wi-Fi/hotspot, and the phone can open https://{ip}:{PORT}/health\n"
+          f"  - firewall allows port {PORT} (Linux: sudo ufw allow {PORT})\n"
+          "  - wrong network picked? restart with HUB_HOST=<this laptop's IP> and re-pair the hub in the app\n")
     uvicorn.run(app, host="0.0.0.0", port=PORT, ssl_certfile=str(CERT), ssl_keyfile=str(KEY), log_level="warning")
 
 

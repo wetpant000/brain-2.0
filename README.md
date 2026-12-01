@@ -86,6 +86,8 @@ Light and dark mode follow your phone's setting.
 
 ## Getting started
 
+> **Pendant on one laptop, AI models on another?** Follow [DEMO.md](DEMO.md): separate installs (`requirements-pendant.txt` / `requirements-hub.txt`), one hotspot for everything, and a troubleshooting table.
+
 **1. Set up the Home Hub (laptop)**
 ```bash
 git clone https://github.com/wetpant000/pendant-mcp.git && cd pendant-mcp
