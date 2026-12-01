@@ -1,6 +1,12 @@
 package com.pendant.mcp
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -19,7 +25,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +53,11 @@ fun ChatScreen(vm: AppVm, onClose: () -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
     val busy = vm.chat.any { it.pending }
+    val context = LocalContext.current
+    var micDenied by remember { mutableStateOf(false) }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) vm.startVoice() else micDenied = true
+    }
     LaunchedEffect(vm.chat.size, vm.chat.lastOrNull()?.text) {
         if (vm.chat.isNotEmpty()) list.animateScrollToItem(vm.chat.lastIndex)
     }
@@ -66,9 +80,15 @@ fun ChatScreen(vm: AppVm, onClose: () -> Unit) {
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (vm.chat.isEmpty()) item { ChatIntro(onPick = { vm.ask(it) }) }
+            if (micDenied) item {
+                Text("Microphone permission is off. Allow it in Settings to ask by voice, or type your question.",
+                    style = MaterialTheme.typography.bodyMedium, color = pc.bad)
+            }
             items(vm.chat, key = { it.id + it.fromUser }) { m -> Bubble(m) }
         }
-        Row(
+        if (vm.listening.value) {
+            RecordingBar(vm.micLevel.value, onStop = { vm.stopVoice() }, onCancel = { vm.cancelVoice() })
+        } else Row(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -81,10 +101,19 @@ fun ChatScreen(vm: AppVm, onClose: () -> Unit) {
                     unfocusedBorderColor = pc.outline),
             )
             Spacer(Modifier.width(8.dp))
-            FilledIconButton(
-                onClick = { vm.ask(input); input = "" }, enabled = input.isNotBlank() && !busy,
-                modifier = Modifier.size(52.dp),
-            ) { Icon(Icons.AutoMirrored.Filled.Send, "Send") }
+            if (input.isBlank()) {  // nothing typed: the button records a voice question instead
+                FilledIconButton(
+                    onClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startVoice()
+                        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                    },
+                    enabled = !busy, modifier = Modifier.size(52.dp),
+                ) { Icon(Icons.Default.Mic, "Ask by voice") }
+            } else {
+                FilledIconButton(
+                    onClick = { vm.ask(input); input = "" }, enabled = !busy, modifier = Modifier.size(52.dp),
+                ) { Icon(Icons.AutoMirrored.Filled.Send, "Send") }
+            }
         }
     }
 }
@@ -100,7 +129,7 @@ private fun ChatIntro(onPick: (String) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Lock, null, tint = pc.ok, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Answered on your hub. Nothing goes to the cloud.", style = MaterialTheme.typography.labelMedium, color = pc.ok)
+            Text("Type or tap the mic. Answered on your hub, never the cloud.", style = MaterialTheme.typography.labelMedium, color = pc.ok)
         }
         Spacer(Modifier.height(18.dp))
         suggestions.forEach { s ->
@@ -119,7 +148,17 @@ private fun Bubble(m: ChatMsg) {
                 .background(if (m.fromUser) MaterialTheme.colorScheme.primary else pc.card)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            if (m.pending) ThinkingDots()
+            if (m.pending && m.fromUser) Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Mic, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Transcribing…", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
+            }
+            else if (m.pending) ThinkingDots()
+            else if (m.voice && m.fromUser) Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Mic, null, tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(m.text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
+            }
             else Text(m.text, style = MaterialTheme.typography.bodyLarge,
                 color = if (m.fromUser) MaterialTheme.colorScheme.onPrimary else pc.ink)
         }
@@ -136,5 +175,34 @@ private fun ThinkingDots() {
         }
         Spacer(Modifier.width(8.dp))
         Text("Checking your records…", style = MaterialTheme.typography.bodyMedium, color = pc.muted)
+    }
+}
+
+
+/** Shown while a voice question is being recorded: a live level meter, Stop (send) and cancel. */
+@Composable
+private fun RecordingBar(level: Float, onStop: () -> Unit, onCancel: () -> Unit) {
+    val t = rememberInfiniteTransition(label = "rec")
+    val pulse by t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "pulse")
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onCancel) { Icon(Icons.Default.Close, "Cancel", tint = pc.muted) }
+        Box(Modifier.size(12.dp).alpha(pulse).clip(CircleShape).background(pc.bad))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Listening…", style = MaterialTheme.typography.titleMedium, color = pc.ink)
+            Text("Stops when you pause", style = MaterialTheme.typography.labelMedium, color = pc.muted)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(28.dp)) {
+            listOf(0.5f, 0.8f, 1f, 0.7f, 0.45f).forEach { k ->
+                Box(Modifier.padding(horizontal = 2.dp).width(4.dp).fillMaxHeight((0.2f + 0.8f * level * k).coerceIn(0.15f, 1f))
+                    .clip(CircleShape).background(pc.meal))
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        FilledIconButton(onClick = onStop, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Stop, "Stop and send") }
     }
 }

@@ -150,6 +150,30 @@ class ScreenshotTest {
         shot("9_chat_light")
     }
 
+    @Test fun voiceChat() {
+        val vm = demoVm()
+        vm.chatOpen.value = true
+        vm.chat += ChatMsg("qv1", true, "What did I spend today?", voice = true)
+        vm.chat += ChatMsg("v1", false, "You spent ₹616.50 today: ₹496.50 on food and ₹120 on transport.")
+        vm.chat += ChatMsg("qv2", true, "", pending = true, voice = true)
+        vm.chat += ChatMsg("v2", false, "", pending = true)
+        rule.setContent { PendantTheme(dark = false) { HomeScreen(vm) } }
+        rule.mainClock.advanceTimeBy(400)
+        shot("10_voice_chat_light")
+    }
+
+    @Test fun voiceListening() {
+        val vm = demoVm()
+        vm.chatOpen.value = true
+        vm.listening.value = true
+        vm.micLevel.value = 0.7f
+        rule.setContent { PendantTheme(dark = false) { HomeScreen(vm) } }
+        rule.mainClock.advanceTimeBy(400)
+        rule.onNodeWithText("Listening…").assertExists()
+        rule.onNodeWithContentDescription("Stop and send").assertExists()
+        shot("10_voice_listening_light")
+    }
+
     @Test fun pairing() {
         rule.setContent {
             PendantTheme(dark = false) {

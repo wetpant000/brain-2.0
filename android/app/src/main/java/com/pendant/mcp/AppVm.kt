@@ -15,7 +15,7 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-data class ChatMsg(val id: String, val fromUser: Boolean, val text: String, val pending: Boolean = false)
+data class ChatMsg(val id: String, val fromUser: Boolean, val text: String, val pending: Boolean = false, val voice: Boolean = false)
 
 data class Entry(val id: String, val ts: Double, val transcript: String, val caption: String, val hasImage: Boolean, val reply: String, val thumb: String = "")
 data class Action(val id: String, val ts: Double, val tool: String, val args: JSONObject, val policy: String, val status: String, val result: JSONObject?, val entryId: String = "")
@@ -67,6 +67,55 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             answer(id, "That took too long. Your hub may be busy; try again in a moment.", onlyIfPending = true)
         }, 120_000)
+    }
+
+    // ---------- voice questions: recorded here, transcribed by Whisper on the hub ----------
+    val listening = mutableStateOf(false)
+    val micLevel = mutableStateOf(0f)
+    private val recorder = VoiceRecorder(onLevel = { micLevel.value = it }, onDone = ::onVoice)
+
+    fun startVoice() {
+        if (listening.value || chat.any { it.pending }) return
+        listening.value = true
+        micLevel.value = 0f
+        recorder.start()
+    }
+
+    fun stopVoice() = recorder.stop()
+
+    fun cancelVoice() {
+        recorder.cancel()
+        listening.value = false
+    }
+
+    private fun onVoice(pcm: ByteArray) {
+        listening.value = false
+        if (pcm.isEmpty()) {
+            chat += ChatMsg(java.util.UUID.randomUUID().toString(), false, "I didn't hear anything. Tap the mic and speak, or type your question.")
+            return
+        }
+        val history = org.json.JSONArray(chat.takeLast(4).map {
+            JSONObject().put("role", if (it.fromUser) "user" else "assistant").put("text", it.text)
+        })
+        val id = java.util.UUID.randomUUID().toString()
+        if (!hubOnline.value) {
+            chat += ChatMsg("q$id", true, "Voice question", voice = true)
+            chat += ChatMsg(id, false, "Your Home Hub is offline, so I can't hear or look that up right now. Check Vault › Connections.")
+            return
+        }
+        chat += ChatMsg("q$id", true, "", pending = true, voice = true)
+        chat += ChatMsg(id, false, "", pending = true)
+        hub?.send(JSONObject().put("type", "ask").put("id", id).put("history", history)
+            .put("audio", Base64.encodeToString(pcm, Base64.NO_WRAP)))
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            heard(id, "Voice question")
+            answer(id, "That took too long. Your hub may be busy; try again in a moment.", onlyIfPending = true)
+        }, 120_000)
+    }
+
+    private fun heard(id: String, text: String) {
+        val i = chat.indexOfFirst { it.id == "q$id" && it.pending }
+        if (i >= 0) chat[i] = chat[i].copy(text = text.ifBlank { "(couldn't make that out)" }, pending = false)
     }
 
     private fun answer(id: String, text: String, onlyIfPending: Boolean = false) {
@@ -165,7 +214,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             "action" -> upsertAction(m.getJSONObject("action").toAction())
             "status" -> stage.value = m.getString("stage")
             "haptic" -> pendant?.haptic(m.getString("pattern"))
-            "answer" -> answer(m.getString("id"), m.getString("text"))
+            "heard" -> heard(m.getString("id"), m.optString("text"))
+            "answer" -> { heard(m.getString("id"), "Voice question"); answer(m.getString("id"), m.getString("text")) }
             "search" -> m.getJSONArray("entries").let { a -> searchResults.value = (0 until a.length()).map { a.getJSONObject(it).toEntry() } }
         }
     }
@@ -273,6 +323,6 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        hub?.close(); pendant?.stop()
+        hub?.close(); pendant?.stop(); recorder.cancel()
     }
 }
