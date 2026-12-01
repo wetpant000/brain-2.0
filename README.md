@@ -165,10 +165,10 @@ Without Wokwi, press Space or P in the laptop camera window.
 
 ## Technical reference
 
-<!-- whack:auto:stack fp=3e6d0f75df -->
+<!-- whack:auto:stack fp=5146b56763 -->
 ## Tech stack
 
-**Languages:** Python (19 files), Kotlin (15 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
+**Languages:** Python (19 files), Kotlin (16 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
 
 | Technology | Used for |
 |---|---|
@@ -235,11 +235,12 @@ Components in the circuit:
 - Wi-Fi
 <!-- whack:end -->
 
-<!-- whack:auto:screens fp=a831d5241e -->
+<!-- whack:auto:screens fp=128fc4cd70 -->
 ## App screens
 
 - **Chat** (`android/app/src/main/java/com/pendant/mcp/Chat.kt`)
 - **Expenses** (`android/app/src/main/java/com/pendant/mcp/Expenses.kt`)
+- **Quests** (`android/app/src/main/java/com/pendant/mcp/Quests.kt`)
 - **Pairing** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
 - **Home** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
 - **Actions** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
@@ -259,12 +260,12 @@ Components in the circuit:
 - `WRITE_CALENDAR`
 <!-- whack:end -->
 
-<!-- whack:auto:structure fp=76c4b0c289 -->
+<!-- whack:auto:structure fp=f4d6515233 -->
 ## Project structure
 
-- `android/`: 25 files, Kotlin
+- `android/`: 26 files, Kotlin
 - `deck/`: 15 files, HTML
-- `demo/`: 25 files
+- `demo/`: 27 files
 - `hub/`: 7 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
 - `pendant/`: 7 files, Python. Encrypted MQTT link shared by the laptop sensor (and tests).
 - `tools/`: 10 files, Python
