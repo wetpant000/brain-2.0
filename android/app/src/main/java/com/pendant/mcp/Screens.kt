@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -494,6 +495,7 @@ internal fun MemoryTab(vm: AppVm) {
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = pc.card, focusedContainerColor = pc.card, unfocusedBorderColor = pc.outline),
             )
         }
+        if (q.isEmpty()) item { SnapshotStrip(vm) }
         if (list.isEmpty()) item {
             if (q.isNotEmpty()) EmptyState(Icons.Default.SearchOff, "No matches", "Nothing you said or saw matches “$q”.", emptyList())
             else EmptyState(Icons.Default.History, "Your memory is empty", "Every moment your pendant captures shows up here, searchable.", emptyList())
@@ -501,14 +503,15 @@ internal fun MemoryTab(vm: AppVm) {
         byDay.forEach { (day, entries) ->
             item(key = "h$day") { SectionHeader(dayLabel(day), null) }
             itemsIndexed(entries, key = { _, e -> e.id }) { i, e ->
-                MemoryItem(e, vm.actions.filter { it.entryId == e.id }, first = i == 0, last = i == entries.lastIndex)
+                MemoryItem(e, vm.actions.filter { it.entryId == e.id }, first = i == 0, last = i == entries.lastIndex,
+                    local = if (e.hasImage) vm.snapshots.bitmap(e.id) else null)
             }
         }
     }
 }
 
 @Composable
-internal fun MemoryItem(e: Entry, actions: List<Action>, first: Boolean = false, last: Boolean = false) {
+internal fun MemoryItem(e: Entry, actions: List<Action>, first: Boolean = false, last: Boolean = false, local: ImageBitmap? = null) {
     val line = pc.outline
     val dot = pc.meal
     Row(Modifier.height(IntrinsicSize.Min)) {
@@ -540,7 +543,7 @@ internal fun MemoryItem(e: Entry, actions: List<Action>, first: Boolean = false,
             }
             if (e.hasImage) {
                 if (e.transcript.isNotEmpty()) Spacer(Modifier.height(10.dp))
-                Snapshot(e)
+                Snapshot(e, local = local)
             }
             if (actions.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))

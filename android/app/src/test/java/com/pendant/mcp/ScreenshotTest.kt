@@ -194,6 +194,24 @@ class ScreenshotTest {
         shot("11_quests_light")
     }
 
+    @Test fun snapshots() {
+        val vm = demoVm()
+        vm.snapshots.encrypt = { it }; vm.snapshots.decrypt = { it }  // no Android Keystore under Robolectric
+        listOf("receipt-cafe.jpg", "food/pizza.jpg", "food/masala_dosa.jpg").forEachIndexed { i, f ->
+            vm.snapshots.save("s$i", File("../../demo/$f").readBytes())
+        }
+        org.junit.Assert.assertEquals(listOf("s2", "s1", "s0"), vm.snapshots.ids.toList())  // newest first
+        vm.killSwitch.value = true
+        vm.takeSnapshot()
+        org.junit.Assert.assertEquals("Kill-switch is on, so the camera is off", vm.toast.value)
+        vm.killSwitch.value = false
+        vm.toast.value = null
+        rule.setContent { PendantTheme(dark = false) { HomeScreen(vm, startTab = 1) } }
+        rule.waitForIdle()
+        rule.onNodeWithText("Take snapshot").assertExists()
+        shot("12_snapshots_light")
+    }
+
     @Test fun pairing() {
         rule.setContent {
             PendantTheme(dark = false) {

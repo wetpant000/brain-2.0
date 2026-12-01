@@ -76,8 +76,8 @@ private fun rememberThumb(e: Entry): ImageBitmap? = remember(e.id, e.thumb.lengt
 
 /** The captured photo (tap to enlarge) plus any text read from it. */
 @Composable
-fun Snapshot(e: Entry, height: Int = 180) {
-    val img = rememberThumb(e)
+fun Snapshot(e: Entry, height: Int = 180, local: ImageBitmap? = null) {
+    val img = local ?: rememberThumb(e)  // the phone's own saved copy wins over the hub's 24-hour preview
     var open by remember { mutableStateOf(false) }
     val text = e.caption.substringAfter("Text in image: ", "").split(" | ").map { it.trim() }.filter { it.isNotEmpty() }
     val scene = e.caption.substringBefore("\nText in image").takeIf { !it.startsWith("A document") && it.isNotBlank() }
@@ -148,7 +148,7 @@ fun ExpensesTab(vm: AppVm) {
                 }
             }
             items(list, key = { it.id }) { a ->
-                if (a.tool == "log_meal") MealCard(a, entries[a.entryId]) else ExpenseRow(a)
+                if (a.tool == "log_meal") MealCard(a, entries[a.entryId], vm.snapshots) else ExpenseRow(a)
             }
         }
     }
@@ -203,7 +203,7 @@ private fun Bar(fraction: Float, color: Color) {
 }
 
 @Composable
-private fun MealCard(a: Action, entry: Entry?) {
+private fun MealCard(a: Action, entry: Entry?, snapshots: SnapshotStore? = null) {
     val st = styleOf(a.tool)
     val amount = a.args.optDouble("amount", 0.0)
     val meal = a.result?.optString("meal").orEmpty().ifBlank { a.args.optString("meal", "meal") }
@@ -220,9 +220,10 @@ private fun MealCard(a: Action, entry: Entry?) {
             if (amount > 0) Text(rupees(amount), style = MaterialTheme.typography.titleMedium, color = pc.expense)
             else Text("no price", style = MaterialTheme.typography.labelMedium, color = pc.muted)
         }
-        entry?.takeIf { it.thumb.isNotEmpty() }?.let {
+        val local = entry?.let { snapshots?.bitmap(it.id) }
+        entry?.takeIf { it.thumb.isNotEmpty() || local != null }?.let {
             Spacer(Modifier.height(12.dp))
-            Snapshot(it.copy(caption = ""), height = 150)
+            Snapshot(it.copy(caption = ""), height = 150, local = local)
         }
         Spacer(Modifier.height(10.dp))
         val rows = a.result?.optJSONArray("items")

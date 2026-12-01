@@ -47,6 +47,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     val toast = mutableStateOf<String?>(null)
 
     // ---------- Ask Pendant (chat about your own activity; answered by the Home Hub, never the cloud) ----------
+    /** Every pendant photo, kept encrypted on the phone (Memory › Snapshots). */
+    val snapshots = SnapshotStore(File(app.filesDir, "snapshots"))
+
     /** Side quests: personal growth goals and daily bonus-point quests (kept on the phone). */
     val quests = QuestBook(prefs)
 
@@ -60,6 +63,15 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         hubFeatures != null && feature !in hubFeatures!! ->
             "Your Home Hub is running an older version that can't answer questions. On the hub laptop, run git pull and restart ./run-hub.sh."
         else -> null
+    }
+
+    /** Voice command "take a snapshot" (said to the pendant or in Ask): relay it to the pendant's camera. */
+    fun takeSnapshot() {
+        toast.value = when {
+            killSwitch.value -> "Kill-switch is on, so the camera is off"
+            !pendantOnline.value || pendant == null -> "Pendant is offline, so I can't take a snapshot"
+            else -> { pendant?.send(JSONObject().put("cmd", "snap")); "📸 Taking a snapshot…" }
+        }
     }
 
     private val slowAnswer = "No answer from your Home Hub. It may be busy with a capture; try again. " +
@@ -210,7 +222,10 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     private fun onCapture(c: Capture) {
         val msg = JSONObject().put("type", "capture").put("id", c.id).put("ts", System.currentTimeMillis() / 1000.0)
         if (c.audio.isNotEmpty()) msg.put("audio", Base64.encodeToString(c.audio, Base64.NO_WRAP))
-        if (c.image.isNotEmpty()) msg.put("image", Base64.encodeToString(c.image, Base64.NO_WRAP))
+        if (c.image.isNotEmpty()) {
+            msg.put("image", Base64.encodeToString(c.image, Base64.NO_WRAP))
+            snapshots.save(c.id, c.image)  // keep the photo in the app too (same id as the hub's Memory entry)
+        }
         hub?.sendCapture(msg)
         stage.value = if (hubOnline.value) "sent to hub" else "queued (encrypted)"
     }
@@ -228,6 +243,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             "action" -> upsertAction(m.getJSONObject("action").toAction())
             "status" -> stage.value = m.getString("stage")
             "haptic" -> pendant?.haptic(m.getString("pattern"))
+            "command" -> if (m.optString("cmd") == "snapshot") takeSnapshot()
             "heard" -> heard(m.getString("id"), m.optString("text"))
             "answer" -> { heard(m.getString("id"), "Voice question"); answer(m.getString("id"), m.getString("text")) }
             "search" -> m.getJSONArray("entries").let { a -> searchResults.value = (0 until a.length()).map { a.getJSONObject(it).toEntry() } }
@@ -330,7 +346,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         queueDir.deleteRecursively()
         prefs.edit().clear().putString("theme", themeMode.value).apply()  // keep the look, wipe everything else
         Crypto.destroyKey()
-        entries.clear(); actions.clear(); chat.clear(); quests.clear()
+        entries.clear(); actions.clear(); chat.clear(); quests.clear(); snapshots.clear()
         paired.value = false
         pendantPaired.value = false
         toast.value = "Vault wiped and key destroyed"
