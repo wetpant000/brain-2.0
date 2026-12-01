@@ -165,7 +165,7 @@ Without Wokwi, press Space or P in the laptop camera window.
 
 ## Technical reference
 
-<!-- whack:auto:stack fp=c2d2629baa -->
+<!-- whack:auto:stack fp=4bc59064e9 -->
 ## Tech stack
 
 **Languages:** Python (18 files), Kotlin (13 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
@@ -180,16 +180,16 @@ Without Wokwi, press Space or P in the laptop camera window.
 | faster-whisper | speech to text |
 | Model Context Protocol | agent tools |
 | Ollama | local LLM runtime |
-| MQTT (paho) | device messaging |
 | RapidOCR | text recognition |
+| MQTT (paho) | device messaging |
 | cryptography | encryption |
 | FastAPI | API server |
 | NumPy | numerics |
-| OpenCV | camera and images |
 | Pillow | images |
 | qrcode | pairing codes |
 | Uvicorn | ASGI server |
 | WebSockets | real-time link |
+| OpenCV | camera and images |
 <!-- whack:end -->
 
 <!-- whack:auto:models fp=95112b2ed3 -->
@@ -257,12 +257,12 @@ Components in the circuit:
 - `WRITE_CALENDAR`
 <!-- whack:end -->
 
-<!-- whack:auto:structure fp=f7a95c17d5 -->
+<!-- whack:auto:structure fp=4cf46e80e4 -->
 ## Project structure
 
 - `android/`: 23 files, Kotlin
 - `deck/`: 15 files, HTML
-- `demo/`: 19 files
+- `demo/`: 21 files
 - `hub/`: 6 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
 - `pendant/`: 7 files, Python. Encrypted MQTT link shared by the laptop sensor (and tests).
 - `tools/`: 10 files, Python
