@@ -252,7 +252,8 @@ def _diff_excerpt(a: Analysis, limit: int = 6000) -> str:
 
 def llm_message(a: Analysis) -> tuple[str, str, list] | None:
     """One LLM call: pick the type among the top candidates (tie-break) and word the message. Validated strictly."""
-    options = [k for k, c in a.ranked[:3] if c >= 0.15] or [a.prefix]
+    # the model may only pick the type when the rules found a close call; otherwise the rules decide
+    options = ([k for k, c in a.ranked[:3] if c >= 0.15] if a.ambiguous else []) or [a.prefix]
     reply = llm.chat(
         "You write git commit messages. Reply with JSON only: "
         '{"type": "<one of the allowed types>", "description": "<what changed>", "details": ["<detail>", ...]}. '
