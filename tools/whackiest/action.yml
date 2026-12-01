@@ -11,7 +11,7 @@ inputs:
     description: README file to generate or update
     default: README.md
   model:
-    description: GitHub Models model used to write prose (needs `permissions: models: read`); deterministic text is used if unavailable
+    description: "GitHub Models model used to write prose (needs permissions models: read); deterministic text is used if unavailable"
     default: openai/gpt-4.1-mini
   commit:
     description: Commit and push the updated README
