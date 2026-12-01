@@ -1,0 +1,227 @@
+package com.pendant.mcp
+
+import android.app.Application
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
+import android.provider.CalendarContract.Calendars as C
+import android.util.Base64
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.AndroidViewModel
+import org.json.JSONObject
+import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+data class Entry(val id: String, val ts: Double, val transcript: String, val caption: String, val hasImage: Boolean, val reply: String, val thumb: String = "")
+data class Action(val id: String, val ts: Double, val tool: String, val args: JSONObject, val policy: String, val status: String, val result: JSONObject?, val entryId: String = "")
+
+private fun JSONObject.toEntry() = Entry(
+    getString("id"), getDouble("ts"), optString("transcript"), optString("caption"), optBoolean("has_image"), optString("reply"), optString("thumb").takeIf { it != "null" } ?: ""
+)
+
+private fun JSONObject.toAction() = Action(
+    getString("id"), getDouble("ts"), getString("tool"), optJSONObject("args") ?: JSONObject(),
+    getString("policy"), getString("status"), optJSONObject("result"), optString("entry_id")
+)
+
+class AppVm(app: Application) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("pendant", Context.MODE_PRIVATE)
+    private val queueDir = File(app.filesDir, "queue")
+
+    val paired = mutableStateOf(loadPairing() != null)
+    val pendantPaired = mutableStateOf(loadPendant() != null)
+    val pendantOnline = mutableStateOf(false)
+    val hubOnline = mutableStateOf(false)
+    val queued = mutableStateOf(0)
+    val pendantStatus = mutableStateOf("Not started")
+    val killSwitch = mutableStateOf(false)
+    val stage = mutableStateOf("idle")
+    val entries = mutableStateListOf<Entry>()
+    val actions = mutableStateListOf<Action>()
+    val searchResults = mutableStateOf<List<Entry>?>(null)
+    val toast = mutableStateOf<String?>(null)
+
+    private var hub: HubClient? = null
+    private var pendant: PendantLink? = null
+    private val approvedHere = mutableSetOf<String>()
+
+    // ---------- pairing (token stored Keystore-encrypted) ----------
+    private fun loadPairing(): Pairing? = prefs.getString("pairing", null)?.let {
+        runCatching { Pairing.parse(String(Crypto.decrypt(Base64.decode(it, Base64.NO_WRAP)))) }.getOrNull()
+    }
+
+    fun pair(qr: String): Boolean {
+        val p = runCatching { Pairing.parse(qr) }.getOrNull() ?: return false
+        prefs.edit().putString("pairing", Base64.encodeToString(Crypto.encrypt(p.toJson().toByteArray()), Base64.NO_WRAP)).apply()
+        paired.value = true
+        startHub()
+        return true
+    }
+
+    private fun loadPendant(): PendantPairing? = prefs.getString("pendant", null)?.let {
+        runCatching { PendantPairing.parse(String(Crypto.decrypt(Base64.decode(it, Base64.NO_WRAP)))) }.getOrNull()
+    }
+
+    /** Routes a scanned QR to hub or pendant pairing. */
+    fun pairAny(qr: String): Boolean {
+        if (runCatching { org.json.JSONObject(qr).has("pendant") }.getOrDefault(false)) {
+            val p = runCatching { PendantPairing.parse(qr) }.getOrNull() ?: return false
+            prefs.edit().putString("pendant", Base64.encodeToString(Crypto.encrypt(p.toJson().toByteArray()), Base64.NO_WRAP)).apply()
+            pendantPaired.value = true
+            startPendant()
+            return true
+        }
+        return pair(qr)
+    }
+
+    fun startHub() {
+        if (hub != null) return
+        val p = loadPairing() ?: return
+        hub = HubClient(p, queueDir, ::onHubMessage) { online, q -> hubOnline.value = online; queued.value = q }.also { it.connect() }
+    }
+
+    fun startPendant() {
+        if (pendant != null) return
+        val p = loadPendant() ?: return
+        pendant = PendantLink(
+            p,
+            onStatus = { online, text -> pendantOnline.value = online; pendantStatus.value = text },
+            onKill = { killSwitch.value = it },
+            onCapture = ::onCapture,
+        ).also { it.start() }
+    }
+
+    // ---------- pendant -> hub ----------
+    private fun onCapture(c: Capture) {
+        val msg = JSONObject().put("type", "capture").put("id", c.id).put("ts", System.currentTimeMillis() / 1000.0)
+        if (c.audio.isNotEmpty()) msg.put("audio", Base64.encodeToString(c.audio, Base64.NO_WRAP))
+        if (c.image.isNotEmpty()) msg.put("image", Base64.encodeToString(c.image, Base64.NO_WRAP))
+        hub?.sendCapture(msg)
+        stage.value = if (hubOnline.value) "sent to hub" else "queued (encrypted)"
+    }
+
+    // ---------- hub -> app ----------
+    private fun onHubMessage(m: JSONObject) {
+        when (m.getString("type")) {
+            "state" -> {
+                entries.clear(); actions.clear()
+                m.getJSONArray("entries").let { a -> for (i in 0 until a.length()) entries.add(a.getJSONObject(i).toEntry()) }
+                m.getJSONArray("actions").let { a -> for (i in 0 until a.length()) actions.add(a.getJSONObject(i).toAction()) }
+            }
+            "entry" -> m.getJSONObject("entry").toEntry().let { e -> entries.removeAll { it.id == e.id }; entries.add(e) }
+            "action" -> upsertAction(m.getJSONObject("action").toAction())
+            "status" -> stage.value = m.getString("stage")
+            "haptic" -> pendant?.haptic(m.getString("pattern"))
+            "search" -> m.getJSONArray("entries").let { a -> searchResults.value = (0 until a.length()).map { a.getJSONObject(it).toEntry() } }
+        }
+    }
+
+    private fun upsertAction(a: Action) {
+        val i = actions.indexOfFirst { it.id == a.id }
+        if (i >= 0) actions[i] = a else actions.add(a)
+        // Apps live on the phone: once the hub confirms an approved action, hand it to the right app.
+        if (a.status != "done" || !approvedHere.remove(a.id)) return
+        val r = a.result ?: return
+        toast.value = when (a.tool) {
+            "create_calendar_event" -> insertCalendarEvent(r)?.let { "Added to $it" } ?: "Calendar permission needed"
+            "add_task" -> "Opened in " + handOff(
+                r.getString("title") + r.optString("due").let { if (it.isNotBlank()) " (due $it)" else "" },
+                listOf("com.google.android.apps.tasks" to "Google Tasks", "com.google.android.keep" to "Google Keep"))
+            "append_note" -> "Opened in " + handOff(
+                r.getString("text"), listOf("com.google.android.keep" to "Google Keep"))
+            else -> return
+        }
+    }
+
+    fun decide(a: Action, approve: Boolean) {
+        if (approve) approvedHere += a.id
+        hub?.send(JSONObject().put("type", if (approve) "approve" else "dismiss").put("action_id", a.id))
+    }
+
+    fun search(q: String) {
+        if (q.isBlank()) searchResults.value = null
+        else hub?.send(JSONObject().put("type", "search").put("q", q))
+    }
+
+    /**
+     * Writes into the phone's Google account calendar (Android syncs it to Google Calendar).
+     * Returns where it went, or null without permission / any calendar.
+     */
+    private fun insertCalendarEvent(r: JSONObject): String? = runCatching {
+        val cr = getApplication<Application>().contentResolver
+        var best: Pair<Long, String>? = null
+        var bestScore = -1
+        cr.query(
+            C.CONTENT_URI, arrayOf(C._ID, C.ACCOUNT_NAME, C.ACCOUNT_TYPE, C.OWNER_ACCOUNT, C.IS_PRIMARY),
+            "${C.VISIBLE} = 1 AND ${C.CALENDAR_ACCESS_LEVEL} >= ${C.CAL_ACCESS_CONTRIBUTOR}", null, null
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val google = c.getString(2) == "com.google"
+                // the Google account's own calendar (owner == account) is its primary one
+                val score = (if (google) 4 else 0) + (if (c.getString(3) == c.getString(1)) 2 else 0) + (if (c.getInt(4) == 1) 1 else 0)
+                if (score > bestScore) {
+                    bestScore = score
+                    best = c.getLong(0) to (if (google) "Google Calendar (${c.getString(1)})" else "phone calendar")
+                }
+            }
+        }
+        val (calId, where) = best ?: return null
+        val zone = ZoneId.systemDefault()
+        fun millis(s: String) = LocalDateTime.parse(s).atZone(zone).toInstant().toEpochMilli()
+        val uri = cr.insert(CalendarContract.Events.CONTENT_URI, ContentValues().apply {
+            put(CalendarContract.Events.CALENDAR_ID, calId)
+            put(CalendarContract.Events.TITLE, r.getString("title"))
+            put(CalendarContract.Events.EVENT_LOCATION, r.optString("location"))
+            put(CalendarContract.Events.DTSTART, millis(r.getString("start")))
+            put(CalendarContract.Events.DTEND, millis(r.getString("end")))
+            put(CalendarContract.Events.EVENT_TIMEZONE, zone.id)
+            put(CalendarContract.Events.DESCRIPTION, "Created by Pendant MCP")
+        }) ?: return null
+        cr.insert(CalendarContract.Reminders.CONTENT_URI, ContentValues().apply {
+            put(CalendarContract.Reminders.EVENT_ID, uri.lastPathSegment!!.toLong())
+            put(CalendarContract.Reminders.MINUTES, 15)
+            put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+        })
+        where
+    }.getOrNull()
+
+    /**
+     * Keep and Tasks have no public API for silent writes, so the text is handed to the first
+     * installed app (the user taps Save once). Falls back to the share menu.
+     */
+    private fun handOff(text: String, apps: List<Pair<String, String>>): String {
+        val ctx = getApplication<Application>()
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        for ((pkg, label) in apps) {
+            val i = Intent(send).setPackage(pkg)
+            if (i.resolveActivity(ctx.packageManager) != null) {
+                ctx.startActivity(i)
+                return label
+            }
+        }
+        ctx.startActivity(Intent.createChooser(send, "Save with").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return "share menu"
+    }
+
+    // ---------- vault ----------
+    fun panicWipe() {
+        hub?.send(JSONObject().put("type", "panic_wipe"))
+        hub?.close(); hub = null
+        pendant?.stop(); pendant = null
+        queueDir.deleteRecursively()
+        prefs.edit().clear().apply()
+        Crypto.destroyKey()
+        entries.clear(); actions.clear()
+        paired.value = false
+        pendantPaired.value = false
+        toast.value = "Vault wiped and key destroyed"
+    }
+
+    override fun onCleared() {
+        hub?.close(); pendant?.stop()
+    }
+}

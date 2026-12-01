@@ -1,0 +1,12 @@
+<section id="privacy" class="dark">
+<p class="eyebrow">PRIVATE BY DESIGN</p>
+<h2 class="head">No AI cloud ever sees your voice or photos</h2>
+<div class="rows">
+<div class="rowline"><p class="k">Voice</p><p class="v">Only the text is kept. Raw audio is never saved.</p></div>
+<div class="rowline"><p class="k">Snapshots</p><p class="v">AES-256-GCM on your hub, deleted after 24 hours.</p></div>
+<div class="rowline"><p class="k">Pendant link</p><p class="v">End-to-end encrypted; the public relay sees only noise.</p></div>
+<div class="rowline"><p class="k">Hub link</p><p class="v">TLS pinned to your own hub’s certificate.</p></div>
+<div class="rowline"><p class="k">Kill-switch, wipe</p><p class="v">Mic and camera hard-off; panic wipe destroys the keys first.</p></div>
+</div>
+<aside>Privacy is the product. Voice becomes text and the audio is gone. Snapshots are encrypted and expire after a day. The pendant’s messages cross a public MQTT relay for the demo, but they are end-to-end encrypted, so the relay only carries noise. Be precise here: no AI cloud, not no network. Panic wipe deletes the encryption key first, so everything becomes unreadable instantly.</aside>
+</section>

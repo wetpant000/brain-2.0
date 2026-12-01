@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "author": "Pendant MCP",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "imu",
+      "top": -140,
+      "left": 170,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "tap",
+      "top": 40,
+      "left": -190,
+      "attrs": {
+        "color": "blue",
+        "label": "DOUBLE-TAP",
+        "key": " "
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "kill",
+      "top": 140,
+      "left": -170,
+      "attrs": {
+        "value": "1"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "haptic",
+      "top": -90,
+      "left": -120,
+      "attrs": {
+        "color": "red",
+        "label": "HAPTIC"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "online",
+      "top": -90,
+      "left": -60,
+      "attrs": {
+        "color": "green",
+        "label": "ONLINE"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzz",
+      "top": -150,
+      "left": -200,
+      "attrs": {
+        "volume": "0.2"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "photo",
+      "top": -30,
+      "left": -190,
+      "attrs": {
+        "color": "green",
+        "label": "SNAPSHOT (camera)",
+        "key": "p"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "rec",
+      "top": -90,
+      "left": 0,
+      "attrs": {
+        "color": "white",
+        "label": "REC"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "imu:VCC",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "imu:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "imu:SDA",
+      "esp:8",
+      "green",
+      []
+    ],
+    [
+      "imu:SCL",
+      "esp:9",
+      "blue",
+      []
+    ],
+    [
+      "tap:1.r",
+      "esp:4",
+      "blue",
+      []
+    ],
+    [
+      "tap:2.r",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "kill:2",
+      "esp:5",
+      "orange",
+      []
+    ],
+    [
+      "kill:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "haptic:A",
+      "esp:6",
+      "red",
+      []
+    ],
+    [
+      "haptic:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "online:A",
+      "esp:15",
+      "green",
+      []
+    ],
+    [
+      "online:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "buzz:2",
+      "esp:7",
+      "purple",
+      []
+    ],
+    [
+      "buzz:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "photo:1.r",
+      "esp:16",
+      "green",
+      []
+    ],
+    [
+      "photo:2.r",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "rec:A",
+      "esp:17",
+      "white",
+      []
+    ],
+    [
+      "rec:C",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}
