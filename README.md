@@ -255,12 +255,12 @@ Components in the circuit:
 - `WRITE_CALENDAR`
 <!-- whack:end -->
 
-<!-- whack:auto:structure fp=179464fe21 -->
+<!-- whack:auto:structure fp=f7a95c17d5 -->
 ## Project structure
 
 - `android/`: 23 files, Kotlin
 - `deck/`: 15 files, HTML
-- `demo/`: 17 files
+- `demo/`: 19 files
 - `hub/`: 6 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
 - `pendant/`: 7 files, Python. Encrypted MQTT link shared by the laptop sensor (and tests).
 - `tools/`: 10 files, Python
