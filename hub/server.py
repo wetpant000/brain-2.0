@@ -135,9 +135,19 @@ async def handle_capture(msg: dict):
 
 async def handle_ask(ws: WebSocket, msg: dict):
     """Ask Pendant: answer one question about the user's own activity, replying only to the asking phone."""
+    question = str(msg.get("q", ""))[:500]
     async with brain_lock:  # shares the models with capture processing, one at a time
-        text = await asyncio.to_thread(chat.answer, str(msg.get("q", ""))[:500], msg.get("history") or [],
-                                       vault.actions(), vault.entries())
+        if msg.get("audio"):  # spoken question: transcribed here, audio is never stored
+            pcm = base64.b64decode(msg["audio"])[: 16000 * 2 * 30]  # at most 30 s
+            question = (await asyncio.to_thread(brain.transcribe_pcm16, pcm))[:500]
+            try:
+                await ws.send_text(json.dumps({"type": "heard", "id": msg.get("id"), "text": question}))
+            except Exception:
+                return
+        if not question:
+            text = "Sorry, I didn't catch that. Try again a little closer to the phone."
+        else:
+            text = await asyncio.to_thread(chat.answer, question, msg.get("history") or [], vault.actions(), vault.entries())
     try:
         await ws.send_text(json.dumps({"type": "answer", "id": msg.get("id"), "text": text}))
     except Exception:

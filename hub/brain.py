@@ -36,13 +36,23 @@ def mulaw_decode(data: bytes) -> np.ndarray:
     return sample.astype(np.float32) / 32768.0
 
 
-def transcribe(mulaw: bytes) -> str:
+def _whisper_text(audio: np.ndarray) -> str:
     global _whisper
     if _whisper is None:
         _whisper = WhisperModel("base", device="cpu", compute_type="int8", cpu_threads=THREADS)
     # beam_size=1 (greedy) is several times cheaper than the default 5 and fine for short commands
-    segments, _ = _whisper.transcribe(mulaw_decode(mulaw), language="en", vad_filter=True, beam_size=1)
+    segments, _ = _whisper.transcribe(audio, language="en", vad_filter=True, beam_size=1)
     return " ".join(s.text.strip() for s in segments).strip()
+
+
+def transcribe(mulaw: bytes) -> str:
+    """Pendant audio: 16 kHz mono 8-bit mu-law."""
+    return _whisper_text(mulaw_decode(mulaw))
+
+
+def transcribe_pcm16(pcm: bytes) -> str:
+    """Phone voice questions: 16 kHz mono 16-bit little-endian PCM."""
+    return _whisper_text(np.frombuffer(pcm, "<i2").astype(np.float32) / 32768.0)
 
 
 def unload(model: str):
