@@ -36,6 +36,7 @@ CERT, KEY, TOKEN = VAULT_DIR / "hub.crt", VAULT_DIR / "hub.key", VAULT_DIR / "pa
 app = FastAPI()
 vault = Vault()
 clients: set[WebSocket] = set()
+FEATURES = ["ask", "voice_ask"]  # lets the app tell when the hub is too old for a feature
 brain_lock = asyncio.Lock()  # one capture at a time, so two never load models at once
 tool_schema: list[dict] = []
 
@@ -173,7 +174,8 @@ async def ws_endpoint(ws: WebSocket):
         return
     await ws.accept()
     clients.add(ws)
-    await ws.send_text(json.dumps({"type": "state", "entries": [vault.with_thumb(e) for e in vault.entries()], "actions": vault.actions()}))
+    await ws.send_text(json.dumps({"type": "state", "features": FEATURES,
+                                   "entries": [vault.with_thumb(e) for e in vault.entries()], "actions": vault.actions()}))
     try:
         while True:
             msg = json.loads(await ws.receive_text())

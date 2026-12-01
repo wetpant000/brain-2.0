@@ -48,6 +48,19 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     // ---------- Ask Pendant (chat about your own activity; answered by the Home Hub, never the cloud) ----------
     val chat = mutableStateListOf<ChatMsg>()
+    /** Features the connected hub announced; null until it connects. An old hub announces none. */
+    private var hubFeatures: Set<String>? = null
+
+    /** Why the hub can't answer chat right now, or null if it can. */
+    private fun chatBlocker(feature: String): String? = when {
+        !hubOnline.value -> "Your Home Hub is offline, so I can't look that up right now. Check Vault › Connections."
+        hubFeatures != null && feature !in hubFeatures!! ->
+            "Your Home Hub is running an older version that can't answer questions. On the hub laptop, run git pull and restart ./run-hub.sh."
+        else -> null
+    }
+
+    private val slowAnswer = "No answer from your Home Hub. It may be busy with a capture; try again. " +
+        "If you just updated, restart ./run-hub.sh on the hub laptop."
     val chatOpen = mutableStateOf(false)
 
     fun ask(question: String) {
@@ -58,15 +71,12 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         })
         val id = java.util.UUID.randomUUID().toString()
         chat += ChatMsg("q$id", true, q)
-        if (!hubOnline.value) {
-            chat += ChatMsg(id, false, "Your Home Hub is offline, so I can't look that up right now. Check Vault › Connections.")
-            return
-        }
+        chatBlocker("ask")?.let { chat += ChatMsg(id, false, it); return }
         chat += ChatMsg(id, false, "", pending = true)
         hub?.send(JSONObject().put("type", "ask").put("id", id).put("q", q).put("history", history))
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            answer(id, "That took too long. Your hub may be busy; try again in a moment.", onlyIfPending = true)
-        }, 120_000)
+            answer(id, slowAnswer, onlyIfPending = true)
+        }, 90_000)
     }
 
     // ---------- voice questions: recorded here, transcribed by Whisper on the hub ----------
@@ -98,9 +108,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             JSONObject().put("role", if (it.fromUser) "user" else "assistant").put("text", it.text)
         })
         val id = java.util.UUID.randomUUID().toString()
-        if (!hubOnline.value) {
+        chatBlocker("voice_ask")?.let {
             chat += ChatMsg("q$id", true, "Voice question", voice = true)
-            chat += ChatMsg(id, false, "Your Home Hub is offline, so I can't hear or look that up right now. Check Vault › Connections.")
+            chat += ChatMsg(id, false, it)
             return
         }
         chat += ChatMsg("q$id", true, "", pending = true, voice = true)
@@ -109,8 +119,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             .put("audio", Base64.encodeToString(pcm, Base64.NO_WRAP)))
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             heard(id, "Voice question")
-            answer(id, "That took too long. Your hub may be busy; try again in a moment.", onlyIfPending = true)
-        }, 120_000)
+            answer(id, slowAnswer, onlyIfPending = true)
+        }, 90_000)
     }
 
     private fun heard(id: String, text: String) {
@@ -206,6 +216,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     private fun onHubMessage(m: JSONObject) {
         when (m.getString("type")) {
             "state" -> {
+                hubFeatures = m.optJSONArray("features")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
                 entries.clear(); actions.clear()
                 m.getJSONArray("entries").let { a -> for (i in 0 until a.length()) entries.add(a.getJSONObject(i).toEntry()) }
                 m.getJSONArray("actions").let { a -> for (i in 0 until a.length()) actions.add(a.getJSONObject(i).toAction()) }
