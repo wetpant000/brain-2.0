@@ -100,13 +100,13 @@ class ScreenshotTest {
         rule.waitForIdle()
         shot("6_expenses_scrolled_light")
     }
-    @Test fun insights() = home("3_insights_light", 3, false)
-    @Test fun vault() = home("4_vault_dark", 4, true)
+    @Test fun insights() = home("3_insights_light", 4, false)
+    @Test fun vault() = home("4_vault_dark", 5, true)
 
     @Test fun themeToggle() {
         val vm = demoVm()
         vm.setTheme("light")
-        rule.setContent { PendantTheme(dark = vm.themeMode.value == "dark") { HomeScreen(vm, startTab = 4) } }
+        rule.setContent { PendantTheme(dark = vm.themeMode.value == "dark") { HomeScreen(vm, startTab = 5) } }
         rule.waitForIdle()
         shot("7_vault_appearance_light")
         rule.onNodeWithContentDescription("Switch to dark mode").performClick()
@@ -172,6 +172,26 @@ class ScreenshotTest {
         rule.onNodeWithText("Listening…").assertExists()
         rule.onNodeWithContentDescription("Stop and send").assertExists()
         shot("10_voice_listening_light")
+    }
+
+    @Test fun questsEmpty() = home("11_quests_empty_light", 3, false)
+
+    @Test fun quests() {
+        val vm = demoVm()
+        vm.quests.setGoal("speaking", true); vm.quests.setGoal("confidence", true); vm.quests.setGoal("fitness", true)
+        val first = vm.quests.todays().first()
+        val msg = vm.quests.toggle(first)
+        org.junit.Assert.assertEquals(first.quest.points, vm.quests.points.value)
+        org.junit.Assert.assertTrue(msg.startsWith("+"))
+        org.junit.Assert.assertEquals(1, vm.quests.streak())
+        val left = vm.quests.todays().filter { !vm.quests.isDone(it) }
+        left.forEach { vm.quests.toggle(it) }  // finishing all of today's quests earns the perfect-day bonus
+        org.junit.Assert.assertEquals(vm.quests.todays().sumOf { it.quest.points } + PERFECT_DAY_BONUS, vm.quests.points.value)
+        vm.quests.toggle(left.last())          // unchecking takes the quest points and the bonus back
+        org.junit.Assert.assertEquals(vm.quests.todays().sumOf { it.quest.points } - left.last().quest.points, vm.quests.points.value)
+        rule.setContent { PendantTheme(dark = false) { HomeScreen(vm, startTab = 3) } }
+        rule.waitForIdle()
+        shot("11_quests_light")
     }
 
     @Test fun pairing() {

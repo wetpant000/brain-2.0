@@ -205,7 +205,7 @@ fun PairingScreen(step: Int, icon: ImageVector, title: String, body: String, ste
 
 internal enum class Tab(val label: String, val icon: ImageVector) {
     Actions("Actions", Icons.Default.TaskAlt), Memory("Memory", Icons.Default.History),
-    Expenses("Expenses", Icons.Default.AccountBalanceWallet),
+    Expenses("Expenses", Icons.Default.AccountBalanceWallet), Quests("Quests", Icons.Default.EmojiEvents),
     Insights("Insights", Icons.Default.Insights), Vault("Vault", Icons.Default.Shield),
 }
 
@@ -226,7 +226,7 @@ fun HomeScreen(vm: AppVm, startTab: Int = 0) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            if (Tab.entries[tab] != Tab.Vault) ExtendedFloatingActionButton(
+            if (Tab.entries[tab] !in setOf(Tab.Vault, Tab.Quests)) ExtendedFloatingActionButton(
                 onClick = { vm.chatOpen.value = true }, shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
                 icon = { Icon(Icons.Default.AutoAwesome, null) }, text = { Text("Ask", style = MaterialTheme.typography.labelLarge) },
@@ -256,6 +256,7 @@ fun HomeScreen(vm: AppVm, startTab: Int = 0) {
                 Tab.Actions -> ActionsTab(vm)
                 Tab.Memory -> MemoryTab(vm)
                 Tab.Expenses -> ExpensesTab(vm)
+                Tab.Quests -> QuestsTab(vm)
                 Tab.Insights -> InsightsTab(vm)
                 Tab.Vault -> VaultTab(vm)
             }

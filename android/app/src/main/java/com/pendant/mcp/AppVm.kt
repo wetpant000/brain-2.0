@@ -47,6 +47,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     val toast = mutableStateOf<String?>(null)
 
     // ---------- Ask Pendant (chat about your own activity; answered by the Home Hub, never the cloud) ----------
+    /** Side quests: personal growth goals and daily bonus-point quests (kept on the phone). */
+    val quests = QuestBook(prefs)
+
     val chat = mutableStateListOf<ChatMsg>()
     /** Features the connected hub announced; null until it connects. An old hub announces none. */
     private var hubFeatures: Set<String>? = null
@@ -327,7 +330,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         queueDir.deleteRecursively()
         prefs.edit().clear().putString("theme", themeMode.value).apply()  // keep the look, wipe everything else
         Crypto.destroyKey()
-        entries.clear(); actions.clear(); chat.clear()
+        entries.clear(); actions.clear(); chat.clear(); quests.clear()
         paired.value = false
         pendantPaired.value = false
         toast.value = "Vault wiped and key destroyed"
