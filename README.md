@@ -10,16 +10,12 @@
                                                          encrypted offline queue          Qwen2.5-3B, MCP tools, vault
 ```
 
-<!-- whack:auto:overview fp=40aba43d67 -->
+<!-- whack:auto:overview fp=40aba43d67 src=llm -->
 ## Overview
 
 **Project type:** AI / ML, IoT / hardware, Mobile app
 
-**Problem:** Cloud AI wearables stream private audio to remote servers, mostly produce passive transcripts instead of taking action, and need monthly subscriptions plus heavy on-body compute that drains batteries.
-
-**Goal:** Build a local-first AI wearable: a thin pendant (ESP32-S3 with camera, microphone, motion sensor, haptic motor and a physical kill-switch) that captures a moment only when tapped, a companion Android app that relays captures and lets the user approve actions, and a Home Hub that runs all AI models on hardware the user owns. The agent should turn speech and snapshots into real actions through MCP tools (calendar events, tasks, notes, expenses and meals) while keeping voice, photos and keys encrypted and never sending them to an AI cloud.
-
-**Built with:** Eclipse Paho, OkHttp, ZXing, Jetpack Compose, PubSubClient, faster-whisper.
+Pendant MCP addresses the privacy and battery concerns of cloud-based AI wearables by providing a local AI solution. It captures moments only when activated by a physical button, ensuring that sensitive data is not sent to remote servers. The companion app and Home Hub manage actions, such as creating calendar events, adding tasks, logging expenses, and tracking meals, all while keeping data encrypted and under user control. This approach not only reduces the risk of data breaches but also minimizes the device's power consumption, extending its battery life. The use of local AI models and encrypted storage ensures that all interactions are secure and private.
 <!-- whack:end -->
 
 <!-- whack:auto:features fp=f18ebc1d3b -->
