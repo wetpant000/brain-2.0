@@ -25,7 +25,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
-from hub import brain
+from hub import brain, chat
 from hub.tools import FUNCTIONS, POLICY, mcp
 from hub.vault import VAULT_DIR, Vault
 
@@ -133,6 +133,17 @@ async def handle_capture(msg: dict):
     await broadcast({"type": "status", "id": eid, "stage": "idle"})
 
 
+async def handle_ask(ws: WebSocket, msg: dict):
+    """Ask Pendant: answer one question about the user's own activity, replying only to the asking phone."""
+    async with brain_lock:  # shares the models with capture processing, one at a time
+        text = await asyncio.to_thread(chat.answer, str(msg.get("q", ""))[:500], msg.get("history") or [],
+                                       vault.actions(), vault.entries())
+    try:
+        await ws.send_text(json.dumps({"type": "answer", "id": msg.get("id"), "text": text}))
+    except Exception:
+        pass
+
+
 async def decide(action_id: str, approve: bool):
     action = vault.action(action_id)
     if not action or action["status"] != "pending":
@@ -161,6 +172,8 @@ async def ws_endpoint(ws: WebSocket):
                 asyncio.create_task(handle_capture(msg))
             elif kind in ("approve", "dismiss"):
                 await decide(msg["action_id"], kind == "approve")
+            elif kind == "ask":
+                asyncio.create_task(handle_ask(ws, msg))
             elif kind == "search":
                 await ws.send_text(json.dumps({"type": "search", "q": msg["q"], "entries": [vault.with_thumb(e) for e in vault.search(msg["q"])]}))
             elif kind == "panic_wipe":
