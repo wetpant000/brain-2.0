@@ -1,35 +1,175 @@
-# Pendant MCP: demo build
+# Pendant MCP
+
+**Your second brain. Physically yours.**
+
+Pendant MCP is a private AI wearable that turns what you say and see into real actions: calendar events, to-dos, notes, expenses and meals. You tap the pendant, speak or snap a photo, and an AI agent running on **your own computer** proposes what to do. Nothing happens until you approve it on your phone, and no AI cloud ever hears your voice or sees your photos.
+
+<p align="center">
+  <img src="demo/screenshots/1_actions_light.png" alt="Actions tab: a calendar event and a task waiting for approval" width="240">
+  &nbsp;
+  <img src="demo/screenshots/2_memory_light.png" alt="Memory tab: a searchable timeline with real snapshots" width="240">
+  &nbsp;
+  <img src="demo/screenshots/5_expenses_light.png" alt="Expenses tab: spending plus calories and macros" width="240">
+</p>
+
+## What is Pendant MCP
+
+Today's AI wearables stream your conversations to a server, mostly hand you a transcript, and charge a monthly fee. Pendant MCP does the opposite:
+
+- **It only listens when you tap it.** No always-on recording.
+- **It acts, not just transcribes.** The agent uses [Model Context Protocol](https://modelcontextprotocol.io) tools to create events, tasks, notes, expenses and meal logs.
+- **You stay in charge.** Anything that changes your calendar, tasks or notes waits for your approval.
+- **Your data stays yours.** Speech, vision and reasoning run on a Home Hub you own (a laptop today), and everything stored is encrypted.
+
+## How it works
 
 ```
- Wokwi (pendant controls, ESP32-S3)        Laptop (pendant camera + mic)
- DOUBLE-TAP button, IMU motion gate,       pendant/sensor.py: on tap, records voice
- kill-switch, haptic LED + buzzer          + takes a JPEG snapshot (no video)
-            │                                       │
-            └── AES-256-GCM over public MQTT ───────┴──► Phone app ──WSS (pinned TLS)──► Home Hub (laptop)
-                (broker.hivemq.com sees only noise)       Actions, calendar,              Whisper, Moondream + OCR,
-                                                         encrypted offline queue          Qwen2.5-3B, MCP tools, vault
+  PENDANT                         PHONE APP                        HOME HUB (your laptop)
+  tap, speak or snap   ──────►    shows proposals,      ──────►    Whisper  (speech to text)
+  buzzes when there               you approve or                   OCR + Moondream  (photos)
+  is something to review          dismiss                          Qwen2.5-3B  (picks the action)
+                       encrypted                       TLS, pinned                 MCP tools + encrypted vault
 ```
 
-<!-- whack:auto:overview fp=40aba43d67 src=llm -->
-## Overview
+1. **Tap** the pendant: double-tap to speak, or press Snapshot for a photo.
+2. **Capture:** your voice until you stop talking, or one photo. No video.
+3. **Understand:** the hub turns speech into text and reads text in photos (receipts, whiteboards, prescriptions).
+4. **Propose:** the AI picks the right tool and fills in the details, like *"Meet Rahul, tomorrow 4:00 PM, library"*.
+5. **Approve:** the pendant buzzes and a card appears on your phone.
+6. **Done:** it lands in Google Calendar, Tasks or Keep, or in your expense and meal logs, and in a searchable timeline.
 
-**Project type:** AI / ML, IoT / hardware, Mobile app
+Each capture takes about 10–20 seconds on a laptop CPU.
 
-Pendant MCP addresses the privacy and battery concerns of cloud-based AI wearables by providing a local AI solution. It captures moments only when activated by a physical button, ensuring that sensitive data is not sent to remote servers. The companion app and Home Hub manage actions, such as creating calendar events, adding tasks, logging expenses, and tracking meals, all while keeping data encrypted and under user control. This approach not only reduces the risk of data breaches but also minimizes the device's power consumption, extending its battery life. The use of local AI models and encrypted storage ensures that all interactions are secure and private.
-<!-- whack:end -->
+## Features
 
-<!-- whack:auto:features fp=f18ebc1d3b -->
-## Key features
+### Capture
+- **Double-tap to speak.** Only the transcribed text is kept; the audio is never saved.
+- **Snapshot button** for receipts, whiteboards and food.
+- **Motion gate:** taps are ignored while the pendant is moving, so photos aren't blurry.
+- **Hardware kill-switch:** the mic and camera are hard-off, and taps are refused.
+- **Haptic buzz** when something needs your review, and when it's done.
 
-- **create calendar event**: Create a calendar event for a meeting, appointment or commitment the user mentioned. (`hub/tools.py`)
-- **add task**: Add a to-do for something the user needs to do but that has no specific meeting time, for example 'buy milk' or 'submit the assignment by Friday'. (`hub/tools.py`)
-- **append note**: Save a note to the user's markdown notes file. (`hub/tools.py`)
-- **log expense**: Log a purchase to the expenses spreadsheet. (`hub/tools.py`)
-- **log meal**: Log food or drink the user is having, with a nutrition estimate. (`hub/tools.py`)
-- `WEBSOCKET /ws` endpoint (`hub/server.py`)
-- `GET /health` endpoint (`hub/server.py`)
-- App screens: Expenses, Pairing, Home, Actions, Memory, Insights, Vault
-<!-- whack:end -->
+### Act (MCP tools)
+| Say or show | What happens | Approval |
+|---|---|---|
+| *"Meet Rahul tomorrow at 4 pm at the library"* | Event in your **Google Calendar** with a 15-minute reminder | Ask first |
+| *"I need to buy milk and bread"* | To-do in **Google Tasks** (or Keep) | Ask first |
+| *"Note that the lab wifi password is bluefox42"* | Note in **Google Keep** and `pendant_notes.md` | Ask first |
+| *"I paid 120 rupees for an auto"* or a receipt photo | Expense logged with category; receipts use the printed **TOTAL** | Automatic |
+| *"Lunch, masala dosa and coffee, 150 rupees"* or a food photo | Meal with **calories, protein, carbs and fat** estimates, plus the expense | Automatic |
+
+### Remember
+- **Memory:** a searchable timeline of everything you said or saw, with the real photo while it exists.
+- **Expenses:** today's and this week's spending, plus a daily nutrition summary.
+- **Insights:** moments, actions, events and spending at a glance.
+
+### Privacy
+- **No AI cloud:** all AI runs on your Home Hub.
+- **Encrypted everywhere:** AES-256-GCM vault on the hub, end-to-end encrypted pendant link, TLS pinned to your own hub, Android Keystore on the phone.
+- **Photos auto-delete after 24 hours.**
+- **Offline queue:** if the hub is unreachable, captures wait on the phone, encrypted.
+- **Panic wipe** destroys the encryption keys first, then the data.
+
+## A look at the app
+
+| Actions | Memory | Expenses | Vault |
+|---|---|---|---|
+| <img src="demo/screenshots/1_actions_dark.png" width="180" alt="Actions, dark mode"> | <img src="demo/screenshots/2_memory_light.png" width="180" alt="Memory"> | <img src="demo/screenshots/6_expenses_scrolled_light.png" width="180" alt="Meal card with nutrition"> | <img src="demo/screenshots/4_vault_dark.png" width="180" alt="Vault and privacy"> |
+
+Light and dark mode follow your phone's setting.
+
+## Get access
+
+| What | Where |
+|---|---|
+| **Source code** | This repository. It's private: ask the owner to add you as a collaborator. |
+| **Android app** | `PendantMCP.apk` on the [Releases page](https://github.com/wetpant000/pendant-mcp/releases/latest). Android 8.0 or newer. |
+| **Pendant** | Simulated on [Wokwi](https://wokwi.com) (ESP32-S3), with your laptop's webcam and mic as its camera module. The same firmware runs on a real XIAO ESP32-S3 Sense. |
+| **Pitch deck** | Slide sources in `deck/project/`. |
+
+**You'll need:**
+- A laptop (Linux, 8 GB+ RAM) with a webcam, a mic, Python 3.11+ and [Ollama](https://ollama.com). This is the Home Hub.
+- An Android phone on the **same Wi-Fi** as the laptop.
+- Internet for the demo: the Wokwi simulator and the pendant's encrypted relay run online. Real Bluetooth hardware wouldn't need it.
+
+## Getting started
+
+**1. Set up the Home Hub (laptop)**
+```bash
+git clone https://github.com/wetpant000/pendant-mcp.git && cd pendant-mcp
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+ollama pull qwen2.5:3b && ollama pull moondream     # about 3.6 GB; Whisper downloads itself on first use
+```
+
+**2. Pair everything (once)**
+1. `./pair-pendant.sh` creates the pendant's key and a private topic, shows a QR code, and writes `pendant/wokwi/build/sketch.ino`.
+2. Open <https://wokwi.com/projects/new/esp32-s3> and replace the default files:
+   - `sketch.ino` ← contents of `pendant/wokwi/build/sketch.ino`. It contains your key, so **don't share the project link**.
+   - `diagram.json` ← contents of `pendant/wokwi/diagram.json`
+   - add a file `libraries.txt` ← contents of `pendant/wokwi/libraries.txt` (or add **PubSubClient** in Wokwi's Library Manager)
+3. Install the APK on your phone. Open **Pendant MCP**, allow Calendar access, then:
+   - **Step 1:** scan the Home Hub QR code (shown by `./run-hub.sh`)
+   - **Step 2:** scan the pendant QR code (from `./pair-pendant.sh`)
+
+**3. Run it**
+1. `./run-hub.sh` in terminal 1.
+2. `./run-pendant.sh` in terminal 2. A camera window opens.
+3. Press ▶ in Wokwi and wait for the green **ONLINE** LED. The app shows **Pendant online**. Keep the Wokwi tab visible, because it pauses when hidden.
+4. Click **DOUBLE-TAP** in Wokwi and speak to the laptop.
+
+**Pendant controls in Wokwi:**
+- **DOUBLE-TAP** (blue, keyboard Space) = voice
+- **SNAPSHOT** (green, keyboard P) = photo
+- White **REC** LED = capturing
+- **Slide switch** = kill-switch
+- Moving the **MPU6050** sliders, then tapping within about 1 s, triggers the blur filter
+
+Without Wokwi, press Space or P in the laptop camera window.
+
+## Try it: demo script
+
+1. Tap: *"Remind me to meet Rahul tomorrow at 4 pm at the library."* A calendar card appears and the pendant buzzes. Approve it and the event is in your phone's calendar.
+2. Tap: *"I need to buy milk and bread."* Approve the task and it opens in Google Tasks or Keep; tap Save.
+3. Tap: *"Note that the lab wifi password is bluefox42."* Approve it and it's saved as a note.
+4. Tap: *"Lunch, masala dosa and coffee, 150 rupees."* The meal (about 480 kcal) and ₹150 appear in **Expenses** automatically.
+5. Show `demo/receipt-cafe.jpg` on a phone screen to the laptop camera and click **SNAPSHOT**. ₹346.50 is logged automatically.
+6. Stop the hub and tap: the app shows **1 queued**. Start the hub again and it catches up.
+7. Flip the kill-switch: the camera goes black and taps are refused. Then try **Vault → Panic wipe**.
+
+## Privacy: where data lives
+
+| What | Where | Protection |
+|---|---|---|
+| Pendant ↔ phone messages | public MQTT broker (relay only) | AES-256-GCM end-to-end, random private topic |
+| JPEG snapshots | `~/pendant-vault/media/*.enc` (hub) | AES-256-GCM, auto-deleted after 24 h |
+| Voice | transcribed in memory, **only the text is kept** | raw audio is never saved |
+| Timeline + actions | `~/pendant-vault/vault.db` (hub) | every row AES-256-GCM |
+| Keys | `~/pendant-vault/master.key`, `pendant.json` (chmod 600) | panic wipe destroys the vault key |
+| Offline queue, pairing info | phone app-private storage | AES-256-GCM, key in Android Keystore |
+| Tool outputs | `~/pendant-vault/tools/` (notes `.md`, tasks `.md`, expenses + meals `.csv`, `.ics`) | plain files you own |
+| Photo previews in the app | sent by the hub only while the raw photo exists | gone after the 24 h auto-delete |
+| Models | the hub only (Ollama, Whisper, OCR) | nothing stored on the phone |
+
+`python -m hub.tools` runs the same tools as a standalone MCP server (stdio), so any MCP client can use them.
+
+## Known limitations
+
+- **Speed:** each capture takes about 10–20 s on a laptop CPU.
+- **Food photos:** the vision model recognises generic dishes (pizza, rice) but not most Indian dishes, so say the dish name for accurate meal logs. Nutrition values are estimates for typical servings, not medical advice.
+- **Tasks and Keep** need one tap on Save, because those apps don't accept silent saves from other apps.
+- **The demo needs internet** for Wokwi and the encrypted relay. The real pendant would use Bluetooth.
+
+## For developers
+
+- **Android app:** Kotlin + Jetpack Compose in `android/`. Build it with:
+  ```bash
+  cd android && JAVA_HOME=$(echo ~/.local/jdks/jdk-21*) ~/.local/gradle/gradle-8.14.3/bin/gradle assembleRelease
+  ```
+  The Gradle wrapper was changed to 9.7.1, which this Android Gradle plugin (AGP 8.11) can't run on, so use Gradle 8.14.x.
+- **UI screenshots without a phone:** `./gradlew testDebugUnitTest` renders every screen to `android/app/build/screenshots/`.
+- **Commits** follow the wHACKiest convention (`whack:`, `unbreak:`, `polish:`, `brainwave:`, `scribble:`…), suggested by git hooks in [`tools/whackiest`](tools/whackiest). Install them with `python3 tools/whackiest/whack.py install`.
+
+## Technical reference
 
 <!-- whack:auto:stack fp=7858473a34 -->
 ## Tech stack
@@ -57,63 +197,6 @@ Pendant MCP addresses the privacy and battery concerns of cloud-based AI wearabl
 | Uvicorn | ASGI server |
 | WebSockets | real-time link |
 <!-- whack:end -->
-
-## One-time setup
-
-1. **Pair the pendant:** `./pair-pendant.sh` creates the key and private topic, shows a QR code, and writes `pendant/wokwi/build/sketch.ino`.
-2. **Wokwi:** open <https://wokwi.com/projects/new/esp32-s3> and replace the default files:
-   - `sketch.ino` ← contents of `pendant/wokwi/build/sketch.ino` (it contains the key, so **don't share the project link**)
-   - `diagram.json` ← contents of `pendant/wokwi/diagram.json`
-   - add a file `libraries.txt` ← contents of `pendant/wokwi/libraries.txt`
-3. **Phone:** install `PendantMCP.apk`. Step 1: scan the hub QR (`./run-hub.sh`). Step 2: scan the pendant QR (`./pair-pendant.sh`).
-
-## Run the demo
-
-1. `./run-hub.sh` (terminal 1; the phone and laptop on the same Wi-Fi)
-2. `./run-pendant.sh` (terminal 2; opens the laptop camera window)
-3. Press ▶ in Wokwi and wait for the green ONLINE LED. The app shows "Pendant online".
-4. Click **DOUBLE-TAP** in Wokwi, then speak to the laptop. The capture goes to the phone, then the hub, and the proposal appears in **Actions**. The red HAPTIC LED + buzzer and the laptop window buzz.
-
-Wokwi controls: **DOUBLE-TAP** (blue, keyboard SPACE) = voice only (only the transcribed text is kept); **SNAPSHOT (camera)** (green, keyboard P) = photo only; the white **REC** LED is on while the laptop camera/mic capture (Wokwi has no camera part, so the laptop webcam is the camera module). The **slide switch** = kill-switch (camera goes black, app shows "Kill-switch ON"). Moving the **MPU6050** sliders and tapping within ~1 s triggers the blur filter, so the tap is ignored.
-Without Wokwi: SPACE in the laptop window = tap, P = photo only.
-
-## Demo script
-
-Approved actions go into your apps **through the phone** (no API keys, no extra cloud):
-- **Calendar:** written to your **Google account's** calendar on the phone, with a 15-min reminder; Android syncs it to Google Calendar.
-- **Tasks:** `add_task` opens in **Google Tasks** (or **Keep** if Tasks isn't installed); tap Save. Keep/Tasks have no API for silent writes.
-- **Notes:** open in **Google Keep**; tap Save. They're also kept in `pendant_notes.md`.
-
-1. Tap: *"Remind me to meet Rahul tomorrow at 4 pm at the library"*. The proposal appears in Actions and the pendant buzzes. Approve it and it goes into the phone's Calendar.
-2. Tap: *"I need to buy milk and bread"*. A Task appears. Approve it and it opens in Google Tasks/Keep.
-2b. Tap: *"Note that the lab wifi password is bluefox42"*. Approve it and it's added to `~/pendant-vault/tools/pendant_notes.md`.
-2c. **Food:** say what you ate: tap DOUBLE-TAP, *"Lunch, masala dosa and coffee, 150 rupees"*. A meal is logged with calories/protein/carbs/fat (estimates from `hub/nutrition.py`) and ₹150 goes to **Expenses**. To log from a photo instead, point the laptop camera at the food (or `demo/food/*.jpg` on a phone screen) and click SNAPSHOT. Moondream only knows generic dishes (pizza, rice...), so saying the name is more accurate.
-3. Show `demo/receipt-*.jpg` (on a phone screen) to the laptop camera and click SNAPSHOT. The expense is **auto-logged** to `pendant_expenses.csv`.
-4. Stop the hub and tap: "1 queued (encrypted)" appears. Start the hub again and the queue flushes.
-5. Flip the kill-switch, then Vault → panic wipe.
-
-## Where data lives
-
-| What | Where | Protection |
-|---|---|---|
-| Pendant ↔ phone messages | public MQTT broker (relay only) | AES-256-GCM end-to-end, random private topic |
-| JPEG snapshots | `~/pendant-vault/media/*.enc` (hub) | AES-256-GCM, auto-deleted after 24 h |
-| Voice | transcribed in memory, **only the text is kept** | raw audio is never saved |
-| Timeline + actions | `~/pendant-vault/vault.db` (hub) | every row AES-256-GCM |
-| Keys | `~/pendant-vault/master.key`, `pendant.json` (chmod 600) | panic wipe destroys the vault key |
-| Offline queue, pairing info | phone app-private storage | AES-256-GCM, key in Android Keystore |
-| Tool outputs | `~/pendant-vault/tools/` (notes `.md`, tasks `.md`, expenses + meals `.csv`, `.ics`) | plain files you own |
-| Photo previews in the app | sent by the hub only while the raw photo exists | gone after the 24 h auto-delete |
-| Models | the hub only (Ollama, Whisper, OCR) | nothing stored on the phone |
-
-`python -m hub.tools` runs the three tools as a standalone MCP server (stdio).
-
-## Building the APK
-
-```
-cd android && JAVA_HOME=$(echo ~/.local/jdks/jdk-21*) ~/.local/gradle/gradle-8.14.3/bin/gradle assembleRelease
-```
-(The wrapper in `gradle/wrapper/` was changed to Gradle 9.7.1, which this Android Gradle plugin, AGP 8.11, can't run on.)
 
 <!-- whack:auto:models fp=95112b2ed3 -->
 ## Models
