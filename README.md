@@ -10,6 +10,58 @@
                                                          encrypted offline queue          Qwen2.5-3B, MCP tools, vault
 ```
 
+<!-- whack:auto:overview fp=40aba43d67 -->
+## Overview
+
+**Project type:** AI / ML, IoT / hardware, Mobile app
+
+**Problem:** Cloud AI wearables stream private audio to remote servers, mostly produce passive transcripts instead of taking action, and need monthly subscriptions plus heavy on-body compute that drains batteries.
+
+**Goal:** Build a local-first AI wearable: a thin pendant (ESP32-S3 with camera, microphone, motion sensor, haptic motor and a physical kill-switch) that captures a moment only when tapped, a companion Android app that relays captures and lets the user approve actions, and a Home Hub that runs all AI models on hardware the user owns. The agent should turn speech and snapshots into real actions through MCP tools (calendar events, tasks, notes, expenses and meals) while keeping voice, photos and keys encrypted and never sending them to an AI cloud.
+
+**Built with:** Eclipse Paho, OkHttp, ZXing, Jetpack Compose, PubSubClient, faster-whisper.
+<!-- whack:end -->
+
+<!-- whack:auto:features fp=f18ebc1d3b -->
+## Key features
+
+- **create calendar event**: Create a calendar event for a meeting, appointment or commitment the user mentioned. (`hub/tools.py`)
+- **add task**: Add a to-do for something the user needs to do but that has no specific meeting time, for example 'buy milk' or 'submit the assignment by Friday'. (`hub/tools.py`)
+- **append note**: Save a note to the user's markdown notes file. (`hub/tools.py`)
+- **log expense**: Log a purchase to the expenses spreadsheet. (`hub/tools.py`)
+- **log meal**: Log food or drink the user is having, with a nutrition estimate. (`hub/tools.py`)
+- `WEBSOCKET /ws` endpoint (`hub/server.py`)
+- `GET /health` endpoint (`hub/server.py`)
+- App screens: Expenses, Pairing, Home, Actions, Memory, Insights, Vault
+<!-- whack:end -->
+
+<!-- whack:auto:stack fp=7858473a34 -->
+## Tech stack
+
+**Languages:** Python (18 files), HTML (13 files), Kotlin (12 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
+
+| Technology | Used for |
+|---|---|
+| Eclipse Paho | MQTT on Android |
+| OkHttp | networking |
+| ZXing | QR scanning |
+| Jetpack Compose | Android UI |
+| PubSubClient | MQTT on the device |
+| faster-whisper | speech to text |
+| Model Context Protocol | agent tools |
+| Ollama | local LLM runtime |
+| MQTT (paho) | device messaging |
+| RapidOCR | text recognition |
+| cryptography | encryption |
+| FastAPI | API server |
+| NumPy | numerics |
+| OpenCV | camera and images |
+| Pillow | images |
+| qrcode | pairing codes |
+| Uvicorn | ASGI server |
+| WebSockets | real-time link |
+<!-- whack:end -->
+
 ## One-time setup
 
 1. **Pair the pendant:** `./pair-pendant.sh` creates the key and private topic, shows a QR code, and writes `pendant/wokwi/build/sketch.ino`.
@@ -35,7 +87,6 @@ Approved actions go into your apps **through the phone** (no API keys, no extra 
 - **Calendar:** written to your **Google account's** calendar on the phone, with a 15-min reminder; Android syncs it to Google Calendar.
 - **Tasks:** `add_task` opens in **Google Tasks** (or **Keep** if Tasks isn't installed); tap Save. Keep/Tasks have no API for silent writes.
 - **Notes:** open in **Google Keep**; tap Save. They're also kept in `pendant_notes.md`.
-
 
 1. Tap: *"Remind me to meet Rahul tomorrow at 4 pm at the library"*. The proposal appears in Actions and the pendant buzzes. Approve it and it goes into the phone's Calendar.
 2. Tap: *"I need to buy milk and bread"*. A Task appears. Approve it and it opens in Google Tasks/Keep.
@@ -67,3 +118,81 @@ Approved actions go into your apps **through the phone** (no API keys, no extra 
 cd android && JAVA_HOME=$(echo ~/.local/jdks/jdk-21*) ~/.local/gradle/gradle-8.14.3/bin/gradle assembleRelease
 ```
 (The wrapper in `gradle/wrapper/` was changed to Gradle 9.7.1, which this Android Gradle plugin, AGP 8.11, can't run on.)
+
+<!-- whack:auto:models fp=95112b2ed3 -->
+## Models
+
+Models referenced in the code:
+
+- `moondream`
+- `qwen2.5:3b`
+- `whisper-base`
+<!-- whack:end -->
+
+<!-- whack:auto:evaluation fp=2f7dfce620 -->
+## Evaluation
+
+3 test file(s): `android/app/src/test/java/com/pendant/mcp/ScreenshotTest.kt`, `tools/whackiest/tests/test_classify.py`, `tools/whackiest/tests/test_readme.py`
+<!-- whack:end -->
+
+<!-- whack:auto:hardware fp=dab26e8f63 -->
+## Hardware
+
+Components in the circuit:
+
+- esp32-s3-devkitc-1
+- mpu6050
+- pushbutton (DOUBLE-TAP)
+- slide-switch
+- led (HAPTIC)
+- led (ONLINE)
+- buzzer
+- pushbutton (SNAPSHOT (camera))
+- led (REC)
+<!-- whack:end -->
+
+<!-- whack:auto:protocols fp=61aec9a2b6 -->
+## Communication
+
+- Bluetooth LE
+- HTTP/REST
+- I2C
+- MQTT
+- WebSocket
+- Wi-Fi
+<!-- whack:end -->
+
+<!-- whack:auto:screens fp=db4abac0b3 -->
+## App screens
+
+- **Expenses** (`android/app/src/main/java/com/pendant/mcp/Expenses.kt`)
+- **Pairing** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
+- **Home** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
+- **Actions** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
+- **Memory** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
+- **Insights** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
+- **Vault** (`android/app/src/main/java/com/pendant/mcp/Screens.kt`)
+<!-- whack:end -->
+
+<!-- whack:auto:permissions fp=baf13652c9 -->
+## Permissions
+
+- `ACCESS_NETWORK_STATE`
+- `INTERNET`
+- `READ_CALENDAR`
+- `WAKE_LOCK`
+- `WRITE_CALENDAR`
+<!-- whack:end -->
+
+<!-- whack:auto:structure fp=1015747c33 -->
+## Project structure
+
+- `android/`: 20 files, Kotlin
+- `deck/`: 15 files, HTML
+- `demo/`: 17 files
+- `hub/`: 6 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
+- `pendant/`: 7 files, Python. Encrypted MQTT link shared by the laptop sensor (and tests).
+- `tools/`: 10 files, Python
+<!-- whack:end -->
+
+<sub>Sections between `whack:auto` markers are maintained by the wHACKiest README action; edit anything outside them freely.</sub>
