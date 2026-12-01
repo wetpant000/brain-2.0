@@ -44,6 +44,14 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     val searchResults = mutableStateOf<List<Entry>?>(null)
     val toast = mutableStateOf<String?>(null)
 
+    /** Appearance: "system" follows the phone, or "light" / "dark". Saved across launches. */
+    val themeMode = mutableStateOf(prefs.getString("theme", "system") ?: "system")
+
+    fun setTheme(mode: String) {
+        themeMode.value = mode
+        prefs.edit().putString("theme", mode).apply()
+    }
+
     private var hub: HubClient? = null
     private var pendant: PendantLink? = null
     private val approvedHere = mutableSetOf<String>()
@@ -213,7 +221,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         hub?.close(); hub = null
         pendant?.stop(); pendant = null
         queueDir.deleteRecursively()
-        prefs.edit().clear().apply()
+        prefs.edit().clear().putString("theme", themeMode.value).apply()  // keep the look, wipe everything else
         Crypto.destroyKey()
         entries.clear(); actions.clear()
         paired.value = false

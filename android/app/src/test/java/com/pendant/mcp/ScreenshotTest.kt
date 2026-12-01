@@ -8,6 +8,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import org.json.JSONObject
 import org.junit.Rule
 import org.junit.Test
@@ -98,6 +100,21 @@ class ScreenshotTest {
     }
     @Test fun insights() = home("3_insights_light", 3, false)
     @Test fun vault() = home("4_vault_dark", 4, true)
+
+    @Test fun themeToggle() {
+        val vm = demoVm()
+        vm.setTheme("light")
+        rule.setContent { PendantTheme(dark = vm.themeMode.value == "dark") { HomeScreen(vm, startTab = 4) } }
+        rule.waitForIdle()
+        shot("7_vault_appearance_light")
+        rule.onNodeWithContentDescription("Switch to dark mode").performClick()
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals("dark", vm.themeMode.value)
+        shot("7_vault_appearance_dark")
+        rule.onNodeWithContentDescription("Switch to light mode").performClick()
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals("light", vm.themeMode.value)
+    }
 
     @Test fun pairing() {
         rule.setContent {

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -260,7 +261,10 @@ internal fun Header(vm: AppVm, title: String?) {
                 .statusBarsPadding().padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PendantArt(Modifier.padding(top = 14.dp).size(150.dp, 104.dp))
+            Box(Modifier.fillMaxWidth()) {
+                PendantArt(Modifier.align(Alignment.TopCenter).padding(top = 14.dp).size(150.dp, 104.dp))
+                ThemeToggle(vm, Modifier.align(Alignment.TopEnd).padding(top = 4.dp))
+            }
             Spacer(Modifier.height(22.dp))
             Text(greeting, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = pc.muted, textAlign = TextAlign.Center)
@@ -271,7 +275,10 @@ internal fun Header(vm: AppVm, title: String?) {
         (if (title == null) Modifier else Modifier.statusBarsPadding()).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 8.dp)
     ) {
         if (title != null) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                ThemeToggle(vm)
+            }
             Spacer(Modifier.height(10.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -588,7 +595,7 @@ internal fun InsightsTab(vm: AppVm) {
         item {
             PCard {
                 Text("Today’s digest", style = MaterialTheme.typography.titleMedium)
-                val spoken = todayEntries.filter { it.transcript.isNotEmpty() }.takeLast(5)
+                val spoken = todayEntries.filter { it.transcript.isNotEmpty() }.sortedBy { it.ts }.takeLast(5)
                 if (spoken.isEmpty()) Text("No spoken moments yet today.", style = MaterialTheme.typography.bodyMedium, color = pc.muted, modifier = Modifier.padding(top = 6.dp))
                 spoken.forEach {
                     Row(Modifier.padding(top = 10.dp)) {
@@ -619,6 +626,7 @@ internal fun StatCard(modifier: Modifier, icon: ImageVector, value: String, labe
 internal fun VaultTab(vm: AppVm) {
     var confirm by remember { mutableStateOf(false) }
     LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { AppearanceCard(vm) }
         item {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp)
@@ -688,6 +696,49 @@ internal fun VaultRow(icon: ImageVector, title: String, body: String, last: Bool
         }
     }
     if (!last) HorizontalDivider(color = pc.outline, modifier = Modifier.padding(start = 48.dp))
+}
+
+// ============================== appearance ==============================
+
+private val isDark @Composable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+/** One-tap switch between light and dark (sets an explicit choice; "System" lives in Vault › Appearance). */
+@Composable
+internal fun ThemeToggle(vm: AppVm, modifier: Modifier = Modifier) {
+    val dark = isDark
+    IconButton(
+        onClick = { vm.setTheme(if (dark) "light" else "dark") },
+        modifier = modifier.size(40.dp).clip(CircleShape).background(pc.card.copy(alpha = 0.85f)),
+    ) {
+        Icon(if (dark) Icons.Default.LightMode else Icons.Default.DarkMode,
+            if (dark) "Switch to light mode" else "Switch to dark mode", tint = pc.ink)
+    }
+}
+
+@Composable
+internal fun AppearanceCard(vm: AppVm) {
+    val options = listOf(Triple("system", "System", Icons.Default.BrightnessAuto),
+        Triple("light", "Light", Icons.Default.LightMode), Triple("dark", "Dark", Icons.Default.DarkMode))
+    PCard {
+        Text("Appearance", style = MaterialTheme.typography.titleMedium)
+        Text("System follows your phone’s setting.", style = MaterialTheme.typography.bodyMedium, color = pc.muted)
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().clip(CircleShape).background(pc.cardAlt).padding(4.dp)) {
+            options.forEach { (key, label, icon) ->
+                val selected = vm.themeMode.value == key
+                Row(
+                    Modifier.weight(1f).clip(CircleShape)
+                        .background(if (selected) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent)
+                        .clickable { vm.setTheme(key) }.padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, null, tint = if (selected) pc.meal else pc.muted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(label, style = MaterialTheme.typography.titleMedium, color = if (selected) pc.ink else pc.muted)
+                }
+            }
+        }
+    }
 }
 
 // ============================== shared pieces ==============================
