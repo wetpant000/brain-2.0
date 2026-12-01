@@ -15,6 +15,8 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 
+data class ChatMsg(val id: String, val fromUser: Boolean, val text: String, val pending: Boolean = false)
+
 data class Entry(val id: String, val ts: Double, val transcript: String, val caption: String, val hasImage: Boolean, val reply: String, val thumb: String = "")
 data class Action(val id: String, val ts: Double, val tool: String, val args: JSONObject, val policy: String, val status: String, val result: JSONObject?, val entryId: String = "")
 
@@ -43,6 +45,34 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     val actions = mutableStateListOf<Action>()
     val searchResults = mutableStateOf<List<Entry>?>(null)
     val toast = mutableStateOf<String?>(null)
+
+    // ---------- Ask Pendant (chat about your own activity; answered by the Home Hub, never the cloud) ----------
+    val chat = mutableStateListOf<ChatMsg>()
+    val chatOpen = mutableStateOf(false)
+
+    fun ask(question: String) {
+        val q = question.trim()
+        if (q.isEmpty() || chat.any { it.pending }) return
+        val history = org.json.JSONArray(chat.takeLast(4).map {
+            JSONObject().put("role", if (it.fromUser) "user" else "assistant").put("text", it.text)
+        })
+        val id = java.util.UUID.randomUUID().toString()
+        chat += ChatMsg("q$id", true, q)
+        if (!hubOnline.value) {
+            chat += ChatMsg(id, false, "Your Home Hub is offline, so I can't look that up right now. Check Vault › Connections.")
+            return
+        }
+        chat += ChatMsg(id, false, "", pending = true)
+        hub?.send(JSONObject().put("type", "ask").put("id", id).put("q", q).put("history", history))
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            answer(id, "That took too long. Your hub may be busy; try again in a moment.", onlyIfPending = true)
+        }, 120_000)
+    }
+
+    private fun answer(id: String, text: String, onlyIfPending: Boolean = false) {
+        val i = chat.indexOfFirst { it.id == id && !it.fromUser }
+        if (i >= 0 && (!onlyIfPending || chat[i].pending)) chat[i] = chat[i].copy(text = text, pending = false)
+    }
 
     /** Appearance: "system" follows the phone, or "light" / "dark". Saved across launches. */
     val themeMode = mutableStateOf(prefs.getString("theme", "system") ?: "system")
@@ -135,6 +165,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             "action" -> upsertAction(m.getJSONObject("action").toAction())
             "status" -> stage.value = m.getString("stage")
             "haptic" -> pendant?.haptic(m.getString("pattern"))
+            "answer" -> answer(m.getString("id"), m.getString("text"))
             "search" -> m.getJSONArray("entries").let { a -> searchResults.value = (0 until a.length()).map { a.getJSONObject(it).toEntry() } }
         }
     }
@@ -235,7 +266,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         queueDir.deleteRecursively()
         prefs.edit().clear().putString("theme", themeMode.value).apply()  // keep the look, wipe everything else
         Crypto.destroyKey()
-        entries.clear(); actions.clear()
+        entries.clear(); actions.clear(); chat.clear()
         paired.value = false
         pendantPaired.value = false
         toast.value = "Vault wiped and key destroyed"

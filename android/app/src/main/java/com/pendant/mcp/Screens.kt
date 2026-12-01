@@ -217,10 +217,21 @@ fun HomeScreen(vm: AppVm, startTab: Int = 0) {
         vm.toast.value?.let { snackbar.showSnackbar(it); vm.toast.value = null }
     }
     val pending = vm.actions.count { it.status == "pending" }
+    if (vm.chatOpen.value) {
+        ChatScreen(vm) { vm.chatOpen.value = false }
+        return
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            if (Tab.entries[tab] != Tab.Vault) ExtendedFloatingActionButton(
+                onClick = { vm.chatOpen.value = true }, shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = { Icon(Icons.Default.AutoAwesome, null) }, text = { Text("Ask", style = MaterialTheme.typography.labelLarge) },
+            )
+        },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
                 Tab.entries.forEachIndexed { i, t ->
@@ -360,7 +371,7 @@ internal fun ActivityBanner(vm: AppVm) {
 internal fun ActionsTab(vm: AppVm) {
     val pending = vm.actions.filter { it.status == "pending" }.sortedByDescending { it.ts }
     val recent = vm.actions.filter { it.status != "pending" }.sortedByDescending { it.ts }.take(30)
-    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (pending.isEmpty() && recent.isEmpty()) {
             item { EmptyState(Icons.Default.AutoAwesome, "Nothing to review yet", "Double-tap your pendant and try saying:", examples) }
         }
@@ -472,7 +483,7 @@ internal fun MemoryTab(vm: AppVm) {
     var q by rememberSaveable { mutableStateOf("") }
     val list = (vm.searchResults.value ?: vm.entries).sortedByDescending { it.ts }
     val byDay = list.groupBy { localTs(it.ts).toLocalDate() }
-    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             OutlinedTextField(
                 q, { q = it; vm.search(it) }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
@@ -562,7 +573,7 @@ internal fun InsightsTab(vm: AppVm) {
         .mapValues { (_, v) -> v.sum() }.toList().sortedByDescending { it.second }
     val total = byCategory.sumOf { it.second }
     val biggest = byCategory.maxOfOrNull { it.second } ?: 1.0
-    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard(Modifier.weight(1f), Icons.Default.Sensors, "${todayEntries.size}", "Moments today", MaterialTheme.colorScheme.primary)
@@ -631,7 +642,7 @@ internal fun StatCard(modifier: Modifier, icon: ImageVector, value: String, labe
 @Composable
 internal fun VaultTab(vm: AppVm) {
     var confirm by remember { mutableStateOf(false) }
-    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ConnectionsCard(vm) }
         item { AppearanceCard(vm) }
         item {

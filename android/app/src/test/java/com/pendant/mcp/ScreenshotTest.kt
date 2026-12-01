@@ -134,6 +134,22 @@ class ScreenshotTest {
         org.junit.Assert.assertTrue(vm.paired.value)
     }
 
+    @Test fun chat() {
+        val vm = demoVm()
+        vm.chatOpen.value = true
+        rule.setContent { PendantTheme(dark = false) { HomeScreen(vm) } }
+        rule.waitForIdle()
+        shot("9_chat_empty_light")
+        vm.chat += ChatMsg("q1", true, "What did I spend today?")
+        vm.chat += ChatMsg("a1", false, "You spent ₹616.50 today: ₹496.50 on food and ₹120 on transport.")
+        vm.chat += ChatMsg("q2", true, "What's on my calendar?")
+        vm.chat += ChatMsg("a2", false, "You have 'Meet Rahul' on Wednesday, 2 December at 4:00 PM at the library.")
+        vm.chat += ChatMsg("q3", true, "Did I go to the gym this week?")
+        vm.chat += ChatMsg("a3", false, "", pending = true)
+        rule.mainClock.advanceTimeBy(400)
+        shot("9_chat_light")
+    }
+
     @Test fun pairing() {
         rule.setContent {
             PendantTheme(dark = false) {

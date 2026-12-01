@@ -125,7 +125,7 @@ fun ExpensesTab(vm: AppVm) {
     val mealsToday = done.filter { it.tool == "log_meal" && localTs(it.ts).toLocalDate() == today }
     val entries = vm.entries.associateBy { it.id }
 
-    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard(Modifier.weight(1f), Icons.Default.CurrencyRupee, rupees(spentToday), "Spent today", pc.expense)
