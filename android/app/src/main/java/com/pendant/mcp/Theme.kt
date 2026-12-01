@@ -6,63 +6,81 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Semantic colours on top of Material 3: status + one hue per connected app. */
+/**
+ * "Sunrise" look: warm orange-to-yellow skies, soft beige cards, rounded type and a bright blue
+ * call-to-action, with semantic colours for status and for each connected app.
+ */
 @Immutable
 data class PendantColors(
     val ok: Color, val warn: Color, val bad: Color, val muted: Color,
     val calendar: Color, val task: Color, val note: Color, val expense: Color, val meal: Color,
     val card: Color, val cardAlt: Color, val outline: Color,
+    val sunTop: Color, val sunBottom: Color, val ink: Color, val pendant: Color,
 )
 
 private val LightPalette = PendantColors(
-    ok = Color(0xFF1E8E5A), warn = Color(0xFFB86E00), bad = Color(0xFFD93A3A), muted = Color(0xFF6B7280),
-    calendar = Color(0xFF2F6FEB), task = Color(0xFF1E8E5A), note = Color(0xFFC88A00), expense = Color(0xFF7C4DDB), meal = Color(0xFFE0601B),
-    card = Color(0xFFFFFFFF), cardAlt = Color(0xFFF1F3F8), outline = Color(0xFFE3E6EE),
+    ok = Color(0xFF1F8A5B), warn = Color(0xFFB8620A), bad = Color(0xFFD23C3C), muted = Color(0xFF6E6A64),
+    calendar = Color(0xFF2E5BFF), task = Color(0xFF1F9D67), note = Color(0xFFD99A00), expense = Color(0xFF7B5CF0), meal = Color(0xFFF06A12),
+    card = Color(0xFFF3EFE9), cardAlt = Color(0xFFE8E2D8), outline = Color(0xFFE2DCD2),
+    sunTop = Color(0xFFFF8F1F), sunBottom = Color(0xFFFFC93A), ink = Color(0xFF2B2926), pendant = Color(0xFFF25A0C),
 )
 
 private val DarkPalette = PendantColors(
-    ok = Color(0xFF4CD39A), warn = Color(0xFFFFB454), bad = Color(0xFFFF6B6B), muted = Color(0xFF98A0B0),
-    calendar = Color(0xFF6EA2FF), task = Color(0xFF4CD39A), note = Color(0xFFFFCB5C), expense = Color(0xFFB394FF), meal = Color(0xFFFF9A5C),
-    card = Color(0xFF1A1E27), cardAlt = Color(0xFF232836), outline = Color(0xFF2C3241),
+    ok = Color(0xFF52D39C), warn = Color(0xFFFFB454), bad = Color(0xFFFF7070), muted = Color(0xFFA9A39B),
+    calendar = Color(0xFF7D9BFF), task = Color(0xFF52D39C), note = Color(0xFFFFCB5C), expense = Color(0xFFB59CFF), meal = Color(0xFFFF9A55),
+    card = Color(0xFF25232B), cardAlt = Color(0xFF302D37), outline = Color(0xFF3A3641),
+    sunTop = Color(0xFFD9681A), sunBottom = Color(0xFFE3A52A), ink = Color(0xFFF4EFE8), pendant = Color(0xFFFF7A2E),
 )
 
 val LocalPendantColors = staticCompositionLocalOf { LightPalette }
 
+@OptIn(ExperimentalTextApi::class)
+private fun nunito(weight: Int) = Font(R.font.nunito, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+
+/** Nunito: a rounded, friendly open-source typeface (SIL OFL), bundled in res/font. */
+val Nunito = FontFamily(nunito(400), nunito(500), nunito(600), nunito(700), nunito(800))
+
 private val AppTypography = Typography(
-    headlineMedium = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
-    titleLarge = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp),
-    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
+    headlineMedium = TextStyle(fontFamily = Nunito, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.2).sp),
+    titleLarge = TextStyle(fontFamily = Nunito, fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold),
+    titleMedium = TextStyle(fontFamily = Nunito, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold),
+    bodyLarge = TextStyle(fontFamily = Nunito, fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium),
+    bodyMedium = TextStyle(fontFamily = Nunito, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    labelLarge = TextStyle(fontFamily = Nunito, fontSize = 16.sp, fontWeight = FontWeight.Bold),
+    labelMedium = TextStyle(fontFamily = Nunito, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
+    labelSmall = TextStyle(fontFamily = Nunito, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp),
 )
 
 @Composable
 fun PendantTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val scheme = if (dark) darkColorScheme(
-        primary = Color(0xFF8AB4FF), onPrimary = Color(0xFF0B1A33),
-        primaryContainer = Color(0xFF233A66), onPrimaryContainer = Color(0xFFDCE6FF),
-        background = Color(0xFF10131A), onBackground = Color(0xFFE8EAF0),
-        surface = Color(0xFF10131A), onSurface = Color(0xFFE8EAF0),
-        surfaceVariant = Color(0xFF232836), onSurfaceVariant = Color(0xFF98A0B0),
-        surfaceContainer = Color(0xFF171B23), error = Color(0xFFFF6B6B),
+        primary = Color(0xFF7D9BFF), onPrimary = Color(0xFF0B1433),
+        primaryContainer = Color(0xFF4A2C14), onPrimaryContainer = Color(0xFFFFDDBF),
+        background = Color(0xFF18171C), onBackground = Color(0xFFF4EFE8),
+        surface = Color(0xFF18171C), onSurface = Color(0xFFF4EFE8),
+        surfaceVariant = Color(0xFF302D37), onSurfaceVariant = Color(0xFFA9A39B),
+        surfaceContainer = Color(0xFF1F1D24), error = Color(0xFFFF7070),
     ) else lightColorScheme(
-        primary = Color(0xFF2F5BD3), onPrimary = Color.White,
-        primaryContainer = Color(0xFFDCE6FF), onPrimaryContainer = Color(0xFF0B1F57),
-        background = Color(0xFFF6F7FB), onBackground = Color(0xFF151821),
-        surface = Color(0xFFF6F7FB), onSurface = Color(0xFF151821),
-        surfaceVariant = Color(0xFFEDEFF5), onSurfaceVariant = Color(0xFF6B7280),
-        surfaceContainer = Color(0xFFFFFFFF), error = Color(0xFFD93A3A),
+        primary = Color(0xFF2350F5), onPrimary = Color.White,
+        primaryContainer = Color(0xFFFFE6CC), onPrimaryContainer = Color(0xFF5A2A00),
+        background = Color(0xFFFBF9F6), onBackground = Color(0xFF2B2926),
+        surface = Color(0xFFFBF9F6), onSurface = Color(0xFF2B2926),
+        surfaceVariant = Color(0xFFF0ECE5), onSurfaceVariant = Color(0xFF6E6A64),
+        surfaceContainer = Color(0xFFFFFFFF), error = Color(0xFFD23C3C),
     )
-    androidx.compose.runtime.CompositionLocalProvider(LocalPendantColors provides if (dark) DarkPalette else LightPalette) {
+    CompositionLocalProvider(LocalPendantColors provides if (dark) DarkPalette else LightPalette) {
         MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
     }
 }

@@ -265,7 +265,7 @@ private fun categoryIcon(c: String): ImageVector = when (c) {
 private fun ExpenseRow(a: Action) {
     val cat = a.args.optString("category", "other").ifBlank { "other" }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pc.card).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(pc.card).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ToolBadge(styleOf(a.tool).copy(icon = categoryIcon(cat)), 40.dp)

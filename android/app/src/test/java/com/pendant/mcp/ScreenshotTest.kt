@@ -46,7 +46,7 @@ class ScreenshotTest {
         val vm = AppVm(ApplicationProvider.getApplicationContext())
         vm.paired.value = true; vm.pendantPaired.value = true
         vm.hubOnline.value = true; vm.pendantOnline.value = true
-        vm.stage.value = "thinking"
+        vm.stage.value = "idle"
         val tomorrow4 = LocalDateTime.now().plusDays(1).withHour(16).withMinute(0).withSecond(0).withNano(0)
         vm.entries += Entry("e1", ts(2), "Remind me to meet Rahul tomorrow at 4 pm at the library", "", false, "")
         vm.entries += Entry("e2", ts(9), "I need to buy milk and bread", "", false, "")
