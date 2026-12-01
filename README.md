@@ -165,10 +165,10 @@ Without Wokwi, press Space or P in the laptop camera window.
 
 ## Technical reference
 
-<!-- whack:auto:stack fp=5146b56763 -->
+<!-- whack:auto:stack fp=6b1c693181 -->
 ## Tech stack
 
-**Languages:** Python (19 files), Kotlin (16 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
+**Languages:** Python (19 files), Kotlin (17 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
 
 | Technology | Used for |
 |---|---|
@@ -260,12 +260,12 @@ Components in the circuit:
 - `WRITE_CALENDAR`
 <!-- whack:end -->
 
-<!-- whack:auto:structure fp=f4d6515233 -->
+<!-- whack:auto:structure fp=4a90561427 -->
 ## Project structure
 
-- `android/`: 26 files, Kotlin
+- `android/`: 27 files, Kotlin
 - `deck/`: 15 files, HTML
-- `demo/`: 27 files
+- `demo/`: 28 files
 - `hub/`: 7 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
 - `pendant/`: 7 files, Python. Encrypted MQTT link shared by the laptop sensor (and tests).
 - `tools/`: 10 files, Python
