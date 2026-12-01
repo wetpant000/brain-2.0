@@ -4,13 +4,7 @@
 
 Pendant MCP is a private AI wearable that turns what you say and see into real actions: calendar events, to-dos, notes, expenses and meals. You tap the pendant, speak or snap a photo, and an AI agent running on **your own computer** proposes what to do. Nothing happens until you approve it on your phone, and no AI cloud ever hears your voice or sees your photos.
 
-<p align="center">
-  <img src="demo/screenshots/1_actions_light.png" alt="Actions tab: a calendar event and a task waiting for approval" width="240">
-  &nbsp;
-  <img src="demo/screenshots/2_memory_light.png" alt="Memory tab: a searchable timeline with real snapshots" width="240">
-  &nbsp;
-  <img src="demo/screenshots/5_expenses_light.png" alt="Expenses tab: spending plus calories and macros" width="240">
-</p>
+
 
 ## What is Pendant MCP
 
