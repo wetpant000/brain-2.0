@@ -64,7 +64,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun pair(qr: String): Boolean {
         val p = runCatching { Pairing.parse(qr) }.getOrNull() ?: return false
         prefs.edit().putString("pairing", Base64.encodeToString(Crypto.encrypt(p.toJson().toByteArray()), Base64.NO_WRAP)).apply()
+        hub?.close(); hub = null  // re-pairing: drop the old connection
         paired.value = true
+        repairing.value = null
         startHub()
         return true
     }
@@ -78,12 +80,22 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         if (runCatching { org.json.JSONObject(qr).has("pendant") }.getOrDefault(false)) {
             val p = runCatching { PendantPairing.parse(qr) }.getOrNull() ?: return false
             prefs.edit().putString("pendant", Base64.encodeToString(Crypto.encrypt(p.toJson().toByteArray()), Base64.NO_WRAP)).apply()
+            pendant?.stop(); pendant = null
             pendantPaired.value = true
+            repairing.value = null
             startPendant()
             return true
         }
         return pair(qr)
     }
+
+    /** "hub" or "pendant" while the user is re-pairing it; the old pairing stays until a new code is scanned. */
+    val repairing = mutableStateOf<String?>(null)
+
+    /** Where the paired hub lives, e.g. 192.168.43.20:8443, for the Connections card. */
+    fun hubAddress(): String? = loadPairing()?.url?.substringAfter("://")?.substringBefore("/")
+
+    fun pendantTopic(): String? = loadPendant()?.topic
 
     fun startHub() {
         if (hub != null) return

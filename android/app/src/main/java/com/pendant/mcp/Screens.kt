@@ -129,15 +129,17 @@ internal fun Action.doneLabel(): String = when (status) {
 fun PendantApp(vm: AppVm, onScan: (String) -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {
-            !vm.paired.value -> PairingScreen(
+            !vm.paired.value || vm.repairing.value == "hub" -> PairingScreen(
                 step = 1, icon = Icons.Default.Hub, title = "Connect your Home Hub",
-                body = "Your AI runs on your own computer, not in the cloud.",
-                steps = listOf("On your laptop run ./run-hub.sh", "A QR code appears in the terminal", "Tap the button below and scan it"),
+                body = "Your AI runs on your own computer, not in the cloud. The phone and the hub must be on the same Wi-Fi.",
+                steps = listOf("On the hub laptop run ./run-hub.sh", "A QR code appears in the terminal", "Tap the button below and scan it"),
+                onCancel = if (vm.paired.value) ({ vm.repairing.value = null }) else null,
             ) { onScan("Scan the Home Hub QR code") }
-            !vm.pendantPaired.value -> PairingScreen(
+            !vm.pendantPaired.value || vm.repairing.value == "pendant" -> PairingScreen(
                 step = 2, icon = Icons.Default.Sensors, title = "Pair your Pendant",
                 body = "Pendant messages are end-to-end encrypted with a key only your devices share.",
-                steps = listOf("On your laptop run ./pair-pendant.sh", "Scan the QR code it prints", "Start the pendant (Wokwi ▶ + ./run-pendant.sh)"),
+                steps = listOf("On the pendant laptop run ./pair-pendant.sh", "Scan the QR code it prints", "Start the pendant (Wokwi ▶ + ./run-pendant.sh)"),
+                onCancel = if (vm.pendantPaired.value) ({ vm.repairing.value = null }) else null,
             ) { onScan("Scan the Pendant QR code") }
             else -> HomeScreen(vm)
         }
@@ -147,7 +149,8 @@ fun PendantApp(vm: AppVm, onScan: (String) -> Unit) {
 // ============================== pairing ==============================
 
 @Composable
-fun PairingScreen(step: Int, icon: ImageVector, title: String, body: String, steps: List<String>, onScan: () -> Unit) {
+fun PairingScreen(step: Int, icon: ImageVector, title: String, body: String, steps: List<String>,
+                  onCancel: (() -> Unit)? = null, onScan: () -> Unit) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(
             Modifier.fillMaxWidth().sunrise(pc.sunTop, pc.sunBottom, MaterialTheme.colorScheme.background, 64.dp).statusBarsPadding(),
@@ -186,10 +189,13 @@ fun PairingScreen(step: Int, icon: ImageVector, title: String, body: String, ste
                 }
             }
             Spacer(Modifier.weight(1f))
-            Button(onClick = onScan, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).height(56.dp), shape = CircleShape) {
+            Button(onClick = onScan, modifier = Modifier.fillMaxWidth().padding(bottom = if (onCancel == null) 16.dp else 4.dp).height(56.dp), shape = CircleShape) {
                 Icon(Icons.Default.QrCodeScanner, null)
                 Spacer(Modifier.width(10.dp))
                 Text("Scan QR code", style = MaterialTheme.typography.labelLarge)
+            }
+            onCancel?.let {  // re-pairing: keep the current connection
+                TextButton(onClick = it, modifier = Modifier.padding(bottom = 8.dp)) { Text("Keep current connection", color = pc.muted) }
             }
         }
     }
@@ -626,6 +632,7 @@ internal fun StatCard(modifier: Modifier, icon: ImageVector, value: String, labe
 internal fun VaultTab(vm: AppVm) {
     var confirm by remember { mutableStateOf(false) }
     LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { ConnectionsCard(vm) }
         item { AppearanceCard(vm) }
         item {
             Column(
@@ -712,6 +719,35 @@ internal fun ThemeToggle(vm: AppVm, modifier: Modifier = Modifier) {
     ) {
         Icon(if (dark) Icons.Default.LightMode else Icons.Default.DarkMode,
             if (dark) "Switch to light mode" else "Switch to dark mode", tint = pc.ink)
+    }
+}
+
+/** Which hub and pendant this phone is paired with, and a way to re-pair either (e.g. at a new venue). */
+@Composable
+internal fun ConnectionsCard(vm: AppVm) {
+    PCard {
+        Text("Connections", style = MaterialTheme.typography.titleMedium)
+        Text("Re-pair when the hub laptop joins a different network or you switch laptops.",
+            style = MaterialTheme.typography.bodyMedium, color = pc.muted)
+        Spacer(Modifier.height(8.dp))
+        listOf(
+            Triple("hub", "Home Hub", (vm.hubAddress() ?: "not paired") + if (vm.hubOnline.value) " · connected" else " · offline"),
+            Triple("pendant", "Pendant", if (vm.pendantOnline.value) "online" else "offline"),
+        ).forEach { (key, name, detail) ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (key == "hub") Icons.Default.Computer else Icons.Default.Sensors, null, tint = pc.muted, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    Text(detail, style = MaterialTheme.typography.bodyMedium, color = pc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Button(
+                    onClick = { vm.repairing.value = key }, shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = pc.cardAlt, contentColor = pc.ink),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                ) { Text("Re-pair") }
+            }
+        }
     }
 }
 

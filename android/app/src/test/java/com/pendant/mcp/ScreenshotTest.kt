@@ -10,6 +10,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import org.json.JSONObject
 import org.junit.Rule
 import org.junit.Test
@@ -114,6 +116,22 @@ class ScreenshotTest {
         rule.onNodeWithContentDescription("Switch to light mode").performClick()
         rule.waitForIdle()
         org.junit.Assert.assertEquals("light", vm.themeMode.value)
+    }
+
+    @Test fun repairHubKeepsConnection() {
+        val vm = demoVm()
+        rule.setContent { PendantTheme(dark = false) { PendantApp(vm) {} } }
+        rule.onNodeWithText("Vault").performClick()
+        rule.waitForIdle()
+        shot("8_vault_connections_light")
+        rule.onAllNodesWithText("Re-pair")[0].performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Connect your Home Hub").assertExists()
+        shot("8_repair_hub_light")
+        rule.onNodeWithText("Keep current connection").performClick()
+        rule.waitForIdle()
+        org.junit.Assert.assertNull(vm.repairing.value)
+        org.junit.Assert.assertTrue(vm.paired.value)
     }
 
     @Test fun pairing() {
