@@ -132,7 +132,7 @@ def propose(transcript: str, caption: str, tools: list[dict]) -> tuple[list[tupl
         return [], ""
     now = datetime.now()
     system = (
-        f"You are Pendant, a private assistant worn by the user. Current local time: {now:%A %Y-%m-%d %H:%M}.\n"
+        f"You are Brain 2.0, a private assistant worn by the user. Current local time: {now:%A %Y-%m-%d %H:%M}.\n"
         "You get what the user said and/or what their pendant camera saw. Call a tool only when clearly useful:\n"
         "- create_calendar_event: the user mentions a meeting, appointment or call at a specific clock time. "
         "Use the exact date written in brackets after words like 'tomorrow' or 'Friday'.\n"

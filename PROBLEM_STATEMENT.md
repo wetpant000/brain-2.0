@@ -1,4 +1,4 @@
-# Pendant MCP: problem statement
+# Brain 2.0: problem statement
 
 Cloud AI wearables stream private audio to remote servers, mostly produce passive transcripts instead of taking action, and need monthly subscriptions plus heavy on-body compute that drains batteries.
 

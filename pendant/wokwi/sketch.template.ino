@@ -1,4 +1,4 @@
-// Pendant MCP firmware (ESP32-S3). Runs on Wokwi and on a real board unchanged.
+// Brain 2.0 firmware (ESP32-S3). Runs on Wokwi and on a real board unchanged.
 // The pendant's controls: double-tap, camera snapshot button, REC privacy LED, IMU motion gate, kill-switch, haptic.
 // The laptop provides the camera + mic during simulation (pendant/sensor.py).
 //

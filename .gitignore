@@ -10,5 +10,5 @@ android/*.jks
 pendant/wokwi/build/
 deck/project/*.json.bak
 *.pyc
-PendantMCP.apk
+Brain-2.0.apk
 .vscode/

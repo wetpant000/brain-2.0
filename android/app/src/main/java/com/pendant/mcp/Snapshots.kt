@@ -77,18 +77,18 @@ class SnapshotStore(private val dir: File) {
         cache.clear()
     }
 
-    /** Copies one snapshot into the phone's gallery (Pictures/Pendant MCP). Android 10+ needs no permission. */
+    /** Copies one snapshot into the phone's gallery (Pictures/Brain 2.0). Android 10+ needs no permission. */
     fun exportToGallery(ctx: Context, id: String): String {
         if (Build.VERSION.SDK_INT < 29) return "Saving to the gallery needs Android 10 or newer"
         val data = jpeg(id) ?: return "Couldn't read that snapshot"
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "pendant_$id.jpg")
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Pendant MCP")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Brain 2.0")
         }
         val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return "Couldn't save to the gallery"
         ctx.contentResolver.openOutputStream(uri)?.use { it.write(data) }
-        return "Saved to Gallery › Pictures › Pendant MCP"
+        return "Saved to Gallery › Pictures › Brain 2.0"
     }
 }
 

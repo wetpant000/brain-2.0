@@ -1,4 +1,4 @@
-"""Pendant MCP observability service, separate from the phone app, the pendant and the Home Hub.
+"""Brain 2.0 observability service, separate from the phone app, the pendant and the Home Hub.
 
 The hub sends one event per real request it handles (type, time, outcome, latency, device; never user
 content). This service stores them in SQLite and computes every number on the dashboard from those
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, StreamingResponse
 
 DIR = Path(os.environ.get("OBSERVE_DIR", Path.home() / ".pendant-observe"))
 DIR.mkdir(parents=True, exist_ok=True)
@@ -42,8 +42,9 @@ db.execute("delete from events where ts < ?", (time.time() - 7 * 86400,))
 db.commit()
 hub = {"last": 0.0, "data": {}}
 
-app = FastAPI(title="Pendant MCP observability")
+app = FastAPI(title="Brain 2.0 observability")
 DASHBOARD = (Path(__file__).parent / "dashboard.html").read_text()
+LOGO = Path(__file__).resolve().parent.parent / "docs" / "brand" / "brain-2.0-logo.jpg"
 
 
 @app.post("/ingest")
@@ -146,6 +147,11 @@ def dashboard():
     return DASHBOARD
 
 
+@app.get("/logo.jpg")
+def logo():
+    return FileResponse(LOGO, media_type="image/jpeg")
+
+
 @app.get("/api/metrics")
 def api_metrics(window: int = 30):
     return metrics(max(5, min(window, 240)))
@@ -165,17 +171,17 @@ async def stream(request: Request, window: int = 30):
 def prometheus():
     """The same data in Prometheus format, so Grafana or Prometheus can scrape it too."""
     m = metrics(30)
-    lines = ["# HELP pendant_requests_total Requests handled by the Home Hub (all time).",
-             "# TYPE pendant_requests_total counter"]
+    lines = ["# HELP brain2_requests_total Requests handled by the Home Hub (all time).",
+             "# TYPE brain2_requests_total counter"]
     for kind, ok, n in db.execute("select kind, ok, count(*) from events where kind != 'disconnect' group by kind, ok"):
-        lines.append(f'pendant_requests_total{{kind="{kind}",outcome="{"ok" if ok else "error"}"}} {n}')
+        lines.append(f'brain2_requests_total{{kind="{kind}",outcome="{"ok" if ok else "error"}"}} {n}')
     lines += [
-        "# TYPE pendant_requests_per_minute gauge", f"pendant_requests_per_minute {m['requests_per_min']}",
-        "# TYPE pendant_error_rate_percent gauge", f"pendant_error_rate_percent {m['error_rate']}",
-        "# TYPE pendant_latency_avg_ms gauge", f"pendant_latency_avg_ms {m['avg_latency_ms'] or 0}",
-        "# TYPE pendant_latency_p95_ms gauge", f"pendant_latency_p95_ms {m['p95_latency_ms'] or 0}",
-        "# TYPE pendant_active_devices gauge", f"pendant_active_devices {m['active_devices']}",
-        "# TYPE pendant_hub_up gauge", f"pendant_hub_up {1 if m['hub']['up'] else 0}",
+        "# TYPE brain2_requests_per_minute gauge", f"brain2_requests_per_minute {m['requests_per_min']}",
+        "# TYPE brain2_error_rate_percent gauge", f"brain2_error_rate_percent {m['error_rate']}",
+        "# TYPE brain2_latency_avg_ms gauge", f"brain2_latency_avg_ms {m['avg_latency_ms'] or 0}",
+        "# TYPE brain2_latency_p95_ms gauge", f"brain2_latency_p95_ms {m['p95_latency_ms'] or 0}",
+        "# TYPE brain2_active_devices gauge", f"brain2_active_devices {m['active_devices']}",
+        "# TYPE brain2_hub_up gauge", f"brain2_hub_up {1 if m['hub']['up'] else 0}",
     ]
     return "\n".join(lines) + "\n"
 
@@ -193,7 +199,7 @@ def lan_ip() -> str:
 
 if __name__ == "__main__":
     ip = lan_ip()
-    print(f"\nPendant MCP observability dashboard: http://{ip}:{PORT}  (also http://localhost:{PORT})")
+    print(f"\nBrain 2.0 observability dashboard: http://{ip}:{PORT}  (also http://localhost:{PORT})")
     print(f"Prometheus metrics: http://{ip}:{PORT}/metrics")
     print(f"Hub on another laptop? Start it with OBSERVE_URL=http://{ip}:{PORT} OBSERVE_TOKEN={TOKEN}\n")
     uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning")

@@ -46,7 +46,7 @@ private val suggestions = listOf(
     "What's waiting for my approval?", "What did I spend this week?",
 )
 
-/** "Ask Pendant": questions about your own captured activity, answered by your Home Hub. */
+/** "Ask Brain": questions about your own captured activity, answered by your Home Hub. */
 @Composable
 fun ChatScreen(vm: AppVm, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
@@ -71,7 +71,7 @@ fun ChatScreen(vm: AppVm, onClose: () -> Unit) {
             PendantArt(Modifier.size(40.dp, 40.dp))
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Ask Pendant", style = MaterialTheme.typography.titleLarge, color = pc.ink)
+                Text("Ask Brain", style = MaterialTheme.typography.titleLarge, color = pc.ink)
                 Text("Answers from your own Home Hub", style = MaterialTheme.typography.labelMedium, color = pc.ink.copy(alpha = 0.75f))
             }
         }

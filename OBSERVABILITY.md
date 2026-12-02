@@ -1,6 +1,6 @@
 # Observability dashboard (wHACKiest Brownie Challenge 3)
 
-A separate service that shows, live, what the Pendant MCP system is doing: request traffic, errors, latency and
+A separate service that shows, live, what the Brain 2.0 system is doing: request traffic, errors, latency and
 active devices. It is its own component (folder `observability/`, port 9100, its own install list and run script),
 separate from the phone app, the pendant and the Home Hub.
 

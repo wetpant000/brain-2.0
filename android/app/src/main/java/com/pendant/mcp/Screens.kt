@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -163,8 +166,10 @@ fun PairingScreen(step: Int, icon: ImageVector, title: String, body: String, ste
                         .background(pc.ink.copy(alpha = if (i + 1 <= step) 0.75f else 0.2f)))
                 }
             }
-            PendantArt(Modifier.padding(top = 8.dp).size(200.dp, 170.dp))
-            Spacer(Modifier.height(40.dp))
+            Image(painterResource(R.drawable.brain_logo), "brain-2.0", contentScale = ContentScale.Fit,
+                modifier = Modifier.padding(top = 14.dp).size(150.dp, 136.dp).clip(RoundedCornerShape(22.dp)))
+            PendantArt(Modifier.padding(top = 2.dp).size(130.dp, 100.dp))
+            Spacer(Modifier.height(34.dp))
         }
         Column(Modifier.weight(1f).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {

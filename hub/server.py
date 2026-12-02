@@ -1,4 +1,4 @@
-"""Pendant Home Hub: secure WebSocket server the phone app connects to.
+"""Brain 2.0 Home Hub: secure WebSocket server the phone app connects to.
 
 Run:  .venv/bin/python -m hub.server
 Then scan the printed QR code from the phone app to pair.
@@ -148,7 +148,7 @@ async def handle_capture(msg: dict):
 
 
 async def handle_ask(ws: WebSocket, msg: dict):
-    """Ask Pendant: answer one question about the user's own activity, replying only to the asking phone."""
+    """Ask Brain: answer one question about the user's own activity, replying only to the asking phone."""
     question = str(msg.get("q", ""))[:500]
     async with brain_lock:  # shares the models with capture processing, one at a time
         if msg.get("audio"):  # spoken question: transcribed here, audio is never stored
@@ -300,7 +300,7 @@ def main():
     qr.add_data(payload)
     qr.print_ascii(invert=True)
     qrcode.make(payload).save(VAULT_DIR / "pairing.png")
-    print(f"\nPendant Home Hub on wss://{ip}:{PORT}/ws  (vault: {VAULT_DIR})")
+    print(f"\nBrain 2.0 Home Hub on wss://{ip}:{PORT}/ws  (vault: {VAULT_DIR})")
     print(f"Pairing QR also saved to {VAULT_DIR / 'pairing.png'}")
     print(f"Models: Ollama at {os.environ.get('OLLAMA_HOST', 'http://localhost:11434')} (set OLLAMA_HOST to use your own model server)")
     print("If the phone can't connect:\n"

@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "PendantMCP"
+rootProject.name = "Brain2.0"
 include(":app")

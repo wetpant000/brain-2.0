@@ -23,7 +23,7 @@ fun Modifier.sunrise(top: Color, bottom: Color, hill: Color, hillHeight: Dp): Mo
     drawOval(hill, topLeft = Offset(-size.width * 0.35f, hillTop), size = Size(size.width * 1.7f, size.height * 1.4f))
 }
 
-/** Pendant MCP's own motif: a round pendant with a camera lens, hanging on a cord. */
+/** Brain 2.0's own motif: a round pendant with a camera lens, hanging on a cord. */
 @Composable
 fun PendantArt(modifier: Modifier = Modifier.size(150.dp, 112.dp)) {
     val c = pc

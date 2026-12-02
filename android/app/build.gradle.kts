@@ -13,8 +13,8 @@ android {
         applicationId = "com.pendant.mcp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 9
+        versionName = "0.9.0"
     }
     val keyProps = Properties().apply {
         rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }

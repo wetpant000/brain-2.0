@@ -2,7 +2,7 @@
 
 ```
  Laptop A: PENDANT                      PHONE: APP                          Laptop B: HOME HUB
- Wokwi (browser) + run-pendant.sh  ──►  Pendant MCP app  ──local Wi-Fi──►   run-hub.sh: Whisper, Qwen,
+ Wokwi (browser) + run-pendant.sh  ──►  Brain 2.0 app  ──local Wi-Fi──►   run-hub.sh: Whisper, Qwen,
  webcam + mic                      ◄──  (approve, view)  ◄──── TLS ─────    Moondream, OCR, MCP tools
             └──── encrypted MQTT relay (internet) ────┘                     (or OLLAMA_HOST = your own server)
 ```
@@ -11,7 +11,7 @@
 |---|---|---|
 | **Laptop A (pendant)** | Wokwi in a browser + `./run-pendant.sh` | webcam, mic, internet. No AI models. Windows, macOS or Linux. |
 | **Laptop B (Home Hub)** | `./run-hub.sh` | 8 GB+ RAM, Ollama with `qwen2.5:3b` and `moondream` (or a model server you run), same Wi-Fi as the phone |
-| **Phone** | Pendant MCP app (Android 8+) | same Wi-Fi as Laptop B, and internet for the pendant relay |
+| **Phone** | Brain 2.0 app (Android 8+) | same Wi-Fi as Laptop B, and internet for the pendant relay |
 
 The pendant never talks to the hub directly: the phone relays captures between them. So Laptop A only needs the **pendant** pairing and Laptop B only the **hub** pairing.
 
@@ -23,7 +23,7 @@ Venue Wi-Fi often blocks devices from reaching each other. The reliable option i
 
 **Laptop B (hub):**
 ```bash
-git clone https://github.com/wetpant000/pendant-mcp.git && cd pendant-mcp
+git clone https://github.com/wetpant000/brain-2.0.git && cd brain-2.0
 python3 -m venv .venv && .venv/bin/pip install -r requirements-hub.txt
 ollama pull qwen2.5:3b && ollama pull moondream
 ```
@@ -32,12 +32,12 @@ Using your own model server instead of local Ollama: on Laptop B, `export OLLAMA
 
 **Laptop A (pendant):**
 ```bash
-git clone https://github.com/wetpant000/pendant-mcp.git && cd pendant-mcp
+git clone https://github.com/wetpant000/brain-2.0.git && cd brain-2.0
 python3 -m venv .venv && .venv/bin/pip install -r requirements-pendant.txt
 ```
 On Windows use `.venv\Scripts\pip` and run the Python commands directly: `python -m pendant.pair`, `python -m pendant.sensor`.
 
-**Phone:** install `PendantMCP.apk` from the [Releases page](https://github.com/wetpant000/pendant-mcp/releases/latest).
+**Phone:** install `Brain-2.0.apk` from the [Releases page](https://github.com/wetpant000/brain-2.0/releases/latest).
 
 ## Pair (once; again only if the hub's network changes)
 
@@ -50,7 +50,7 @@ At a new venue, Laptop B usually gets a new IP. In the app go to **Vault › Con
 ## Run (demo day)
 
 1. Phone hotspot on; both laptops connected.
-2. **Laptop B:** `./run-hub.sh` (wait for the QR / "Pendant Home Hub on wss://...").
+2. **Laptop B:** `./run-hub.sh` (wait for the QR / "Brain 2.0 Home Hub on wss://...").
 3. **Laptop A:** `./run-pendant.sh` (camera window opens), then press ▶ in Wokwi and wait for the green ONLINE LED. Keep the Wokwi tab visible.
 4. **Phone:** the top shows **Pendant · Online** and **Home Hub · Connected**.
 5. Click **DOUBLE-TAP** in Wokwi and speak to Laptop A. The proposal appears on the phone in 10–20 s.

@@ -38,7 +38,7 @@ Other commands: `whack.py suggest` (dry run with reasons) and `whack.py commit` 
 permissions: { contents: write }
 steps:
   - uses: actions/checkout@v4
-  - uses: wetpant000/pendant-mcp/tools/whackiest@main   # or ./tools/whackiest in this repo
+  - uses: wetpant000/brain-2.0/tools/whackiest@main   # or ./tools/whackiest in this repo
     with:
       problem-statement: PROBLEM_STATEMENT.md
       llm-url: ${{ vars.WHACK_LLM_URL }}        # optional, any OpenAI-compatible endpoint

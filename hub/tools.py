@@ -1,4 +1,4 @@
-"""Pendant MCP tools: calendar, tasks, notes, expenses, meals (with nutrition estimates).
+"""Brain 2.0 tools: calendar, tasks, notes, expenses, meals (with nutrition estimates).
 
 The hub loads these in-process. Run `python -m hub.tools` to expose the same
 tools as a standalone MCP server over stdio (any MCP client can use them).
@@ -13,7 +13,7 @@ from mcp.server.mcpserver import MCPServer
 from hub.nutrition import estimate
 from hub.vault import TOOLS_DIR
 
-mcp = MCPServer("pendant-tools")
+mcp = MCPServer("brain2-tools")
 
 # ask = waits in the Actions tab for approval; auto = runs immediately
 POLICY = {"create_calendar_event": "ask", "add_task": "ask", "append_note": "ask", "log_expense": "auto", "log_meal": "auto"}
@@ -36,7 +36,7 @@ def create_calendar_event(title: str, start: str, duration_minutes: int = 60, lo
         f"BEGIN:VEVENT\nUID:{uuid.uuid4()}@pendant\nDTSTAMP:{datetime.now():{fmt}}\n"
         f"DTSTART:{begin:{fmt}}\nDTEND:{end:{fmt}}\nSUMMARY:{title}\nLOCATION:{location}\nEND:VEVENT\n"
     )
-    body = CALENDAR.read_text() if CALENDAR.exists() else "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Pendant MCP//EN\nEND:VCALENDAR\n"
+    body = CALENDAR.read_text() if CALENDAR.exists() else "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Brain 2.0//EN\nEND:VCALENDAR\n"
     CALENDAR.write_text(body.replace("END:VCALENDAR", event + "END:VCALENDAR"))
     return {"title": title, "start": begin.isoformat(), "end": end.isoformat(), "location": location}
 

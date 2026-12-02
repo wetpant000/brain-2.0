@@ -46,7 +46,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     val searchResults = mutableStateOf<List<Entry>?>(null)
     val toast = mutableStateOf<String?>(null)
 
-    // ---------- Ask Pendant (chat about your own activity; answered by the Home Hub, never the cloud) ----------
+    // ---------- Ask Brain (chat about your own activity; answered by the Home Hub, never the cloud) ----------
     /** Every pendant photo, kept encrypted on the phone (Memory › Snapshots). */
     val snapshots = SnapshotStore(File(app.filesDir, "snapshots"))
 
@@ -309,7 +309,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             put(CalendarContract.Events.DTSTART, millis(r.getString("start")))
             put(CalendarContract.Events.DTEND, millis(r.getString("end")))
             put(CalendarContract.Events.EVENT_TIMEZONE, zone.id)
-            put(CalendarContract.Events.DESCRIPTION, "Created by Pendant MCP")
+            put(CalendarContract.Events.DESCRIPTION, "Created by Brain 2.0")
         }) ?: return null
         cr.insert(CalendarContract.Reminders.CONTENT_URI, ContentValues().apply {
             put(CalendarContract.Reminders.EVENT_ID, uri.lastPathSegment!!.toLong())

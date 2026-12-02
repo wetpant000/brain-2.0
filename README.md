@@ -1,12 +1,14 @@
-# Pendant MCP
+# Brain 2.0
+
+<p align="center"><img src="docs/brand/brain-2.0-logo.jpg" alt="brain-2.0 logo" width="240"></p>
 
 **Your second brain. Physically yours.**
 
-Pendant MCP is a private AI wearable that turns what you say and see into real actions: calendar events, to-dos, notes, expenses and meals. You tap the pendant, speak or snap a photo, and an AI agent running on **your own computer** proposes what to do. Nothing happens until you approve it on your phone, and no AI cloud ever hears your voice or sees your photos.
+Brain 2.0 is a private AI wearable that turns what you say and see into real actions: calendar events, to-dos, notes, expenses and meals. You tap the pendant, speak or snap a photo, and an AI agent running on **your own computer** proposes what to do. Nothing happens until you approve it on your phone, and no AI cloud ever hears your voice or sees your photos.
 
-## What is Pendant MCP
+## What is Brain 2.0
 
-Today's AI wearables stream your conversations to a server, mostly hand you a transcript, and charge a monthly fee. Pendant MCP does the opposite:
+Today's AI wearables stream your conversations to a server, mostly hand you a transcript, and charge a monthly fee. Brain 2.0 does the opposite:
 
 - **It only listens when you tap it.** No always-on recording.
 - **It acts, not just transcribes.** The agent uses [Model Context Protocol](https://modelcontextprotocol.io) tools to create events, tasks, notes, expenses and meal logs.
@@ -75,7 +77,7 @@ Light and dark mode follow your phone's setting.
 | What | Where |
 |---|---|
 | **Source code** | This repository. It's private: ask the owner to add you as a collaborator. |
-| **Android app** | `PendantMCP.apk` on the [Releases page](https://github.com/wetpant000/pendant-mcp/releases/latest). Android 8.0 or newer. |
+| **Android app** | `Brain-2.0.apk` on the [Releases page](https://github.com/wetpant000/brain-2.0/releases/latest). Android 8.0 or newer. |
 | **Pendant** | Simulated on [Wokwi](https://wokwi.com) (ESP32-S3), with your laptop's webcam and mic as its camera module. The same firmware runs on a real XIAO ESP32-S3 Sense. |
 | **Pitch deck** | Slide sources in `deck/project/`. |
 
@@ -92,7 +94,7 @@ Light and dark mode follow your phone's setting.
 
 **1. Set up the Home Hub (laptop)**
 ```bash
-git clone https://github.com/wetpant000/pendant-mcp.git && cd pendant-mcp
+git clone https://github.com/wetpant000/brain-2.0.git && cd brain-2.0
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ollama pull qwen2.5:3b && ollama pull moondream     # about 3.6 GB; Whisper downloads itself on first use
 ```
@@ -103,7 +105,7 @@ ollama pull qwen2.5:3b && ollama pull moondream     # about 3.6 GB; Whisper down
    - `sketch.ino` ← contents of `pendant/wokwi/build/sketch.ino`. It contains your key, so **don't share the project link**.
    - `diagram.json` ← contents of `pendant/wokwi/diagram.json`
    - add a file `libraries.txt` ← contents of `pendant/wokwi/libraries.txt` (or add **PubSubClient** in Wokwi's Library Manager)
-3. Install the APK on your phone. Open **Pendant MCP**, allow Calendar access, then:
+3. Install the APK on your phone. Open **Brain 2.0**, allow Calendar access, then:
    - **Step 1:** scan the Home Hub QR code (shown by `./run-hub.sh`)
    - **Step 2:** scan the pendant QR code (from `./pair-pendant.sh`)
 

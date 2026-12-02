@@ -1,6 +1,6 @@
 # Use from any repository with the pre-commit framework:
 #   repos:
-#     - repo: https://github.com/wetpant000/pendant-mcp
+#     - repo: https://github.com/wetpant000/brain-2.0
 #       rev: main
 #       hooks:
 #         - id: whack-suggest

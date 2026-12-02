@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
     private val vm: AppVm by viewModels()
 
     private val scanQr = registerForActivityResult(ScanContract()) { r ->
-        r.contents?.let { if (!vm.pairAny(it)) Toast.makeText(this, "That isn't a Pendant MCP QR code", Toast.LENGTH_SHORT).show() }
+        r.contents?.let { if (!vm.pairAny(it)) Toast.makeText(this, "That isn't a Brain 2.0 QR code", Toast.LENGTH_SHORT).show() }
     }
 
     private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}

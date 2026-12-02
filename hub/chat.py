@@ -1,4 +1,4 @@
-"""Ask Pendant: answer questions about the user's own activity, from the encrypted vault only.
+"""Ask Brain: answer questions about the user's own activity, from the encrypted vault only.
 
 Code does the parts a small model gets wrong: the time window ("today", "this week"), picking the
 relevant records, and every total (money, calories, counts). Qwen only phrases the answer from those
@@ -131,7 +131,7 @@ def answer(question: str, history: list, actions: list, entries: list, now: date
     context = (f"Now: {now:%A %d %B %Y %H:%M}. The question is about: {label}.\n\n"
                "Totals (already calculated, use these numbers exactly):\n- " + "\n- ".join(fact_lines) +
                "\n\nRecords:\n" + ("\n".join(records) if records else "(no records in this period)"))
-    system = ("You are Pendant, a private assistant answering questions about the user's own captured activity. "
+    system = ("You are Brain 2.0, a private assistant answering questions about the user's own captured activity. "
               "Use ONLY the totals and records given. Never invent events, amounts or foods. If the answer is not "
               "there, say you don't have that in their records. Use the totals as written; do not add numbers yourself. "
               "Answer in 1-4 short sentences or a short list. Write money as ₹. Speak to the user as 'you'.")
