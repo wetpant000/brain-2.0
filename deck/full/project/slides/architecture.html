@@ -1,0 +1,31 @@
+<section id="architecture">
+<p class="eyebrow">HOW IT'S BUILT</p>
+<h2 class="head">Four parts, each on its own</h2>
+<div class="arch">
+<div class="node in" style="--i:0">
+<p class="sub">SENSOR</p>
+<h3>Pendant</h3>
+<p class="txt">ESP32-S3 on Wokwi: tap, snapshot, motion gate, kill-switch, haptic. Laptop camera and mic for the demo.</p>
+</div>
+<div class="link in" style="--i:1"><x-shape kind="arrow-right" class="arrow"></x-shape><p class="lbl">Encrypted MQTT</p></div>
+<div class="node in" style="--i:2">
+<p class="sub">YOUR PHONE</p>
+<h3>App</h3>
+<p class="txt">Relays captures, approvals, chat, quests, snapshots. Runs no AI.</p>
+</div>
+<div class="link in" style="--i:3"><x-shape kind="arrow-right" class="arrow"></x-shape><p class="lbl">Pinned TLS WebSocket</p></div>
+<div class="node in" style="--i:4">
+<p class="sub">YOUR LAPTOP</p>
+<h3>Home Hub</h3>
+<p class="txt">Whisper, OCR, Moondream, Qwen2.5-3B, MCP tools and an encrypted vault.</p>
+</div>
+<div class="link in" style="--i:5"><x-shape kind="arrow-right" class="arrow"></x-shape><p class="lbl">Events, no user content</p></div>
+<div class="node in" style="--i:6">
+<p class="sub">OBSERVABILITY</p>
+<h3>Dashboard</h3>
+<p class="txt">Live requests, errors, latency and devices on port 9100.</p>
+</div>
+</div>
+<p class="note">The phone sits in the middle: the pendant and the hub never talk directly, so each can run on a different laptop.</p>
+<aside>Four separate components. The pendant talks to the phone over MQTT, end-to-end encrypted, so the public relay only sees noise. The phone talks to the Home Hub over a TLS WebSocket pinned to the hub's own certificate. The hub sends one event per request to the observability service, which never receives transcripts, amounts or photos.</aside>
+</section>

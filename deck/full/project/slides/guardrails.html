@@ -1,0 +1,18 @@
+<section id="guardrails">
+<p class="eyebrow">RELIABILITY</p>
+<h2 class="head">Small model, deterministic guardrails</h2>
+<div class="row" style="gap:72px;align-items:flex-start">
+<div style="width:460px;display:flex;flex-direction:column;gap:16px">
+<p class="big">14/14</p>
+<p class="note">test commands routed to the right tool with the right values: calendar, tasks, notes, expenses, meals, receipts and “do nothing”.</p>
+</div>
+<div class="rows compact" style="flex:1">
+<div class="rowline"><p class="k">Dates</p><p class="v">“Friday” becomes an exact date in code, not by the model.</p></div>
+<div class="rowline"><p class="k">Money</p><p class="v">An expense needs an amount you said or that is printed.</p></div>
+<div class="rowline"><p class="k">Receipts</p><p class="v">The printed TOTAL wins over tax lines.</p></div>
+<div class="rowline"><p class="k">Notes</p><p class="v">Only when you say note, remember or save.</p></div>
+<div class="rowline"><p class="k">Commands</p><p class="v">“Take a snapshot” is matched loosely, even when misheard.</p></div>
+</div>
+</div>
+<aside>A 3-billion-parameter model makes things up: it once invented a 150 rupee electricity bill and turned "the weather is nice" into a note. Instead of a bigger model, we added checks in code. With them, all 14 test commands landed on the right tool with the right values.</aside>
+</section>

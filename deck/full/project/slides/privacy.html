@@ -1,0 +1,12 @@
+<section id="privacy" class="dark">
+<p class="eyebrow">PRIVATE BY DESIGN</p>
+<h2 class="head">No AI cloud ever sees your voice or photos</h2>
+<div class="rows">
+<div class="rowline"><p class="k">Voice</p><p class="v">Transcribed on your hub; only the text is kept, never the audio.</p></div>
+<div class="rowline"><p class="k">Snapshots</p><p class="v">AES-256-GCM on the hub (deleted after 24 h) and on the phone.</p></div>
+<div class="rowline"><p class="k">Links</p><p class="v">Pendant link end-to-end encrypted; hub link TLS pinned to your hub.</p></div>
+<div class="rowline"><p class="k">Phone</p><p class="v">Keys locked in Android Keystore; an offline queue that stays encrypted.</p></div>
+<div class="rowline"><p class="k">Kill-switch, wipe</p><p class="v">Mic and camera hard-off; panic wipe destroys the keys first.</p></div>
+</div>
+<aside>Privacy is the product. Voice becomes text and the audio is gone. Photos are encrypted everywhere they're stored. The pendant's messages cross a public MQTT relay in the demo, but they're end-to-end encrypted, so the relay only carries noise: say "no AI cloud", not "no network". Panic wipe deletes the encryption key first, so everything is unreadable instantly.</aside>
+</section>

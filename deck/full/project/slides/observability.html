@@ -1,0 +1,18 @@
+<section id="observability" class="dark" style="gap:28px">
+<p class="eyebrow">WHACKIEST CHALLENGE 3</p>
+<h2 class="head">Live observability, from real requests</h2>
+<div class="split">
+<img class="in" style="--i:0;width:600px;height:640px;object-fit:contain;border-radius:20px" src="/_blob/195ca5585b068c5007ec8d6291b8a4f9" alt="Observability dashboard showing requests, errors, latency and devices">
+<div class="side">
+<div class="rows compact">
+<div class="rowline"><p class="k">Traffic</p><p class="v">Requests per minute, per type.</p></div>
+<div class="rowline"><p class="k">Errors</p><p class="v">Count and error rate, from real failures.</p></div>
+<div class="rowline"><p class="k">Latency</p><p class="v">Average and P95, per minute.</p></div>
+<div class="rowline"><p class="k">Devices</p><p class="v">Phones, pendant and browsers active now.</p></div>
+<div class="rowline"><p class="k">Health</p><p class="v">Hub up, AI models, memory, CPU.</p></div>
+</div>
+<p class="note">A separate service. It updates every 2 seconds and never receives transcripts, amounts or photos.</p>
+</div>
+</div>
+<aside>The observability dashboard is its own service on port 9100. The hub sends one small event per real request: its type, outcome, latency and device. The dashboard stores them in SQLite and computes every number from them, updating the page every two seconds. In testing, five judge-style actions and three deliberate errors showed up within seconds. It also exposes Prometheus metrics for Grafana.</aside>
+</section>

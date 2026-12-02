@@ -1,0 +1,14 @@
+<section id="brain">
+<p class="eyebrow">THE AGENT BRAIN</p>
+<h2 class="head">Small local models, each with one job</h2>
+<table class="t">
+<tr><th style="width:30%">Job</th><th style="width:30%">Model</th><th>How it runs</th></tr>
+<tr><td>Speech to text</td><td>Whisper base, int8</td><td>Voice taps and chat; only the text is kept</td></tr>
+<tr><td>Reasoning and tool calls</td><td>Qwen2.5-3B, 4-bit</td><td>Warm for 2 minutes, 2.1 GB of RAM</td></tr>
+<tr><td>Reading text in photos</td><td>RapidOCR</td><td>0.6 s per receipt, exact totals</td></tr>
+<tr><td>Describing a photo</td><td>Moondream, 4-bit</td><td>Only when a photo has little text</td></tr>
+<tr><td>Nutrition</td><td>Built-in food table</td><td>About 60 common foods, estimates</td></tr>
+</table>
+<p class="note">One model in memory at a time · context capped at 2,048 tokens · half the CPU left free · no GPU needed</p>
+<aside>Everything runs on a laptop CPU. Each model does one narrow job, only one Ollama model is in memory at a time, and the context window is capped so memory stays small. OCR runs first on photos because Moondream misreads numbers; that took receipt reading from about 10 seconds to 0.6.</aside>
+</section>
