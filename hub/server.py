@@ -23,9 +23,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 
-from hub import brain, chat
+from hub import brain, chat, telemetry
 from hub.tools import FUNCTIONS, POLICY, mcp
 from hub.vault import VAULT_DIR, Vault
 
@@ -118,7 +118,7 @@ async def handle_capture(msg: dict):
             # voice command: ask the pendant (through the phone) to take a photo; the photo arrives as a new capture
             await broadcast({"type": "command", "cmd": "snapshot", "heard": transcript})
             await broadcast({"type": "status", "id": eid, "stage": "idle"})
-            return
+            return True, "voice command: snapshot"
         caption = await asyncio.to_thread(brain.describe, image) if image else ""
 
         await broadcast({"type": "status", "id": eid, "stage": "thinking"})
@@ -127,16 +127,24 @@ async def handle_capture(msg: dict):
                              "caption": caption, "has_image": bool(image), "reply": reply})
     await broadcast({"type": "entry", "entry": vault.with_thumb(entry)})
 
+    failed, tools = [], []
     for name, args in calls:
         if name not in FUNCTIONS:
             continue
         action = vault.add_action(eid, name, args, POLICY[name])
+        tools.append(name)
         if action["policy"] == "auto":
             await run_action(action)
+            if action["status"] == "failed":
+                failed.append(f"{name}: {action['result'].get('error', '')}"[:120])
         else:
             await broadcast({"type": "action", "action": action})
             await broadcast({"type": "haptic", "pattern": "nudge"})
     await broadcast({"type": "status", "id": eid, "stage": "idle"})
+    source = "+".join(k for k, v in (("voice", audio), ("photo", image), ("text", msg.get("text"))) if v) or "empty"
+    if failed:
+        return False, f"{source}; tool failed: {failed[0]}"
+    return True, f"{source}; " + (", ".join(tools) if tools else "no action")
 
 
 async def handle_ask(ws: WebSocket, msg: dict):
@@ -149,7 +157,7 @@ async def handle_ask(ws: WebSocket, msg: dict):
             try:
                 await ws.send_text(json.dumps({"type": "heard", "id": msg.get("id"), "text": question}))
             except Exception:
-                return
+                return False, "phone disconnected before the answer"
         if not question:
             text = "Sorry, I didn't catch that. Try again a little closer to the phone."
         elif brain.is_snapshot_command(question):
@@ -160,54 +168,106 @@ async def handle_ask(ws: WebSocket, msg: dict):
     try:
         await ws.send_text(json.dumps({"type": "answer", "id": msg.get("id"), "text": text}))
     except Exception:
-        pass
+        return False, "phone disconnected before the answer"
+    how = "voice" if msg.get("audio") else "text"
+    if not question:
+        return False, f"{how}; nothing heard"
+    return True, f"{how}; " + ("snapshot command" if brain.is_snapshot_command(question) else "answered")
 
 
 async def decide(action_id: str, approve: bool):
     action = vault.action(action_id)
     if not action or action["status"] != "pending":
-        return
+        return False, "action not found or already decided"
     if approve:
         await run_action(action)
-    else:
-        action["status"] = "dismissed"
-        vault.save_action(action)
-        await broadcast({"type": "action", "action": action})
+        return action["status"] == "done", f"{action['tool']} {action['status']}"
+    action["status"] = "dismissed"
+    vault.save_action(action)
+    await broadcast({"type": "action", "action": action})
+    return True, f"{action['tool']} dismissed"
+
+
+def _device(ws: WebSocket) -> str:
+    agent = ws.headers.get("user-agent", "")
+    kind = "Android app" if "okhttp" in agent.lower() else (agent.split("/")[0] or "client")
+    return f"{kind} @ {ws.client.host if ws.client else '?'}"
+
+
+async def timed(kind: str, device: str, work):
+    """Run one request and send its type, outcome and latency to the observability service."""
+    start = time.perf_counter()
+    try:
+        outcome = await work()
+        ok, detail = outcome if isinstance(outcome, tuple) else (True, "")
+    except Exception as e:
+        ok, detail = False, f"{type(e).__name__}: {e}"
+    telemetry.record(kind, ok, (time.perf_counter() - start) * 1000, device, detail)
+
+
+connected: dict[int, dict] = {}
 
 
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket):
+    device = _device(ws)
     if ws.query_params.get("token") != TOKEN.read_text().strip():
+        telemetry.record("connect", False, 0, device, "rejected: wrong pairing token")
         await ws.close(code=4401)
         return
+    start = time.perf_counter()
     await ws.accept()
     clients.add(ws)
+    connected[id(ws)] = {"device": device, "since": time.time()}
     await ws.send_text(json.dumps({"type": "state", "features": FEATURES,
                                    "entries": [vault.with_thumb(e) for e in vault.entries()], "actions": vault.actions()}))
+    telemetry.record("connect", True, (time.perf_counter() - start) * 1000, device, "paired phone connected")
+
+    async def search(q):
+        await ws.send_text(json.dumps({"type": "search", "q": q, "entries": [vault.with_thumb(e) for e in vault.search(q)]}))
+        return True, "search"
+
+    async def wipe():
+        vault.panic_wipe()
+        await broadcast({"type": "state", "entries": [], "actions": []})
+        return True, "vault wiped"
+
     try:
         while True:
-            msg = json.loads(await ws.receive_text())
-            kind = msg.get("type")
+            raw = await ws.receive_text()
+            try:
+                msg = json.loads(raw)
+                kind = msg.get("type")
+            except ValueError:
+                telemetry.record("bad_message", False, 0, device, "message was not JSON")
+                continue
             if kind == "capture":
-                asyncio.create_task(handle_capture(msg))
+                asyncio.create_task(timed("capture", device, lambda m=msg: handle_capture(m)))
             elif kind in ("approve", "dismiss"):
-                await decide(msg["action_id"], kind == "approve")
+                await timed(kind, device, lambda m=msg, k=kind: decide(m.get("action_id", ""), k == "approve"))
             elif kind == "ask":
-                asyncio.create_task(handle_ask(ws, msg))
+                asyncio.create_task(timed("ask", device, lambda m=msg: handle_ask(ws, m)))
             elif kind == "search":
-                await ws.send_text(json.dumps({"type": "search", "q": msg["q"], "entries": [vault.with_thumb(e) for e in vault.search(msg["q"])]}))
+                await timed("search", device, lambda m=msg: search(str(m.get("q", ""))))
             elif kind == "panic_wipe":
-                vault.panic_wipe()
-                await broadcast({"type": "state", "entries": [], "actions": []})
+                await timed("panic_wipe", device, wipe)
+            else:
+                telemetry.record("bad_message", False, 0, device, f"unknown message type {kind!r}")
     except WebSocketDisconnect:
         pass
     finally:
         clients.discard(ws)
+        connected.pop(id(ws), None)
+        telemetry.record("disconnect", True, None, device, "phone disconnected")
 
 
 @app.get("/health")
-def health():
-    return {"ok": True, "entries": len(vault.entries())}
+def health(request: Request):
+    start = time.perf_counter()
+    body = {"ok": True, "entries": len(vault.entries())}
+    telemetry.record("health", True, (time.perf_counter() - start) * 1000,
+                     f"browser @ {request.client.host if request.client else '?'}", "GET /health")
+    return body
 
 
 async def prune_loop():
@@ -225,6 +285,11 @@ async def startup():
                                                      "parameters": t.input_schema if hasattr(t, "input_schema") else t.inputSchema}}
                    for t in tools]
     asyncio.create_task(prune_loop())
+    asyncio.create_task(telemetry.run(lambda: {
+        "connected": list(connected.values()),
+        "ai_busy": brain_lock.locked(),
+        "entries": len(vault.entries()),
+    }))
 
 
 def main():
