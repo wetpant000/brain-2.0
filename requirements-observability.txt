@@ -1,0 +1,3 @@
+# Observability dashboard (its own service; can run on the hub laptop or any other machine)
+fastapi==0.165.0
+uvicorn[standard]==0.55.0

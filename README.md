@@ -86,6 +86,8 @@ Light and dark mode follow your phone's setting.
 
 ## Getting started
 
+> **Live observability dashboard:** run `./run-observability.sh` and open `http://<laptop-ip>:9100` to watch requests, errors, latency and active devices in real time. See [OBSERVABILITY.md](OBSERVABILITY.md).
+
 > **Pendant on one laptop, AI models on another?** Follow [DEMO.md](DEMO.md): separate installs (`requirements-pendant.txt` / `requirements-hub.txt`), one hotspot for everything, and a troubleshooting table.
 
 **1. Set up the Home Hub (laptop)**

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendant Observability</title>
+<style>
+  :root {
+    --bg: #FBF9F6; --card: #FFFFFF; --soft: #F3EFE9; --line: #E6E0D6; --ink: #2B2926; --muted: #6E6A64;
+    --accent: #F06A12; --accent2: #FFB020; --blue: #2E5BFF; --ok: #1F8A5B; --bad: #D23C3C; --warn: #B8620A;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17161B; --card: #211F26; --soft: #2A2730; --line: #36323D; --ink: #F4EFE8; --muted: #A9A39B;
+      --accent: #FF8A3D; --accent2: #FFC24D; --blue: #7D9BFF; --ok: #52D39C; --bad: #FF7070; --warn: #FFB454;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17161B; --card: #211F26; --soft: #2A2730; --line: #36323D; --ink: #F4EFE8; --muted: #A9A39B;
+    --accent: #FF8A3D; --accent2: #FFC24D; --blue: #7D9BFF; --ok: #52D39C; --bad: #FF7070; --warn: #FFB454;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: linear-gradient(180deg, #FF8F1F, #FFC93A); color: #2B2926; padding: 18px 24px 22px; }
+  header .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 1280px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.2px; }
+  .sub { font-size: 13px; opacity: .8; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.55); color: #2B2926; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .live .dot { background: #1F8A5B; animation: pulse 1.4s infinite; }
+  .down .dot { background: #D23C3C; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  select { font: inherit; padding: 5px 10px; border-radius: 999px; border: 0; background: rgba(255,255,255,.55); color: #2B2926; font-weight: 600; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
+  .kpi .label { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .kpi .value { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi .note { color: var(--muted); font-size: 12px; }
+  .kpi.bad .value { color: var(--bad); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--muted); font-size: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .tag.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .tag.err { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  .muted { color: var(--muted); }
+  .health div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .health div:last-child { border-bottom: 0; }
+  .log { max-height: 420px; overflow: auto; }
+  tr.new td { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: color-mix(in srgb, var(--accent) 22%, transparent); } }
+  .empty { color: var(--muted); padding: 18px 4px; text-align: center; }
+  footer a { color: var(--blue); }
+  footer { max-width: 1280px; margin: 0 auto; padding: 0 16px 28px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2, .grid3 { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { header { padding: 14px 16px; } .kpi .value { font-size: 26px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h1>Pendant MCP · Live observability</h1>
+      <div class="sub">Every number below is computed from real requests handled by the Home Hub</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" id="live"><span class="dot"></span><span>Connecting…</span></span>
+    <span class="pill" id="hubpill"><span class="dot"></span><span>Home Hub</span></span>
+    <select id="win" aria-label="Time window">
+      <option value="15">Last 15 min</option><option value="30" selected>Last 30 min</option><option value="60">Last 60 min</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <section class="kpis">
+    <div class="card kpi"><div class="label">Requests / minute</div><div class="value" id="k-rpm">–</div><div class="note" id="k-rpm-n"></div></div>
+    <div class="card kpi" id="k-err-card"><div class="label">Errors</div><div class="value" id="k-err">–</div><div class="note" id="k-err-n"></div></div>
+    <div class="card kpi"><div class="label">Average latency</div><div class="value" id="k-avg">–</div><div class="note">per request, this window</div></div>
+    <div class="card kpi"><div class="label">P95 latency</div><div class="value" id="k-p95">–</div><div class="note">95% of requests were faster</div></div>
+    <div class="card kpi"><div class="label">Active devices</div><div class="value" id="k-dev">–</div><div class="note">seen in the last 5 minutes</div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Request traffic per minute</h2>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Successful</span><span><i style="background:var(--bad)"></i>Failed</span></div>
+      <svg id="c-traffic" viewBox="0 0 600 200" role="img" aria-label="Requests per minute"></svg>
+    </div>
+    <div class="card">
+      <h2>Latency per minute</h2>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Average</span><span><i style="background:var(--blue)"></i>P95</span></div>
+      <svg id="c-latency" viewBox="0 0 600 200" role="img" aria-label="Latency per minute"></svg>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="card">
+      <h2>By request type</h2>
+      <table><thead><tr><th>Type</th><th class="num">Count</th><th class="num">Errors</th><th class="num">Avg</th><th class="num">P95</th></tr></thead>
+      <tbody id="t-kinds"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Active devices</h2>
+      <table><thead><tr><th>Device</th><th class="num">Last seen</th></tr></thead><tbody id="t-devices"></tbody></table>
+    </div>
+    <div class="card health">
+      <h2>Home Hub health</h2>
+      <div><span>Status</span><b id="h-status">–</b></div>
+      <div><span>Last heartbeat</span><span id="h-beat">–</span></div>
+      <div><span>Uptime</span><span id="h-up">–</span></div>
+      <div><span>AI models (Ollama)</span><span id="h-ollama">–</span></div>
+      <div><span>AI right now</span><span id="h-busy">–</span></div>
+      <div><span>Hub memory</span><span id="h-mem">–</span></div>
+      <div><span>CPU load (1 min)</span><span id="h-load">–</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Live request log</h2>
+    <div class="log"><table><thead><tr><th>Time</th><th>Type</th><th>Status</th><th class="num">Latency</th><th>Device</th><th>Detail</th></tr></thead>
+    <tbody id="t-log"></tbody></table></div>
+  </section>
+</main>
+<footer id="foot">Prometheus format at <a href="/metrics">/metrics</a> · no user content (transcripts, amounts, photos) is ever sent to this dashboard</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ms = (v) => v == null ? "–" : v < 1 ? "<1 ms" : v < 1000 ? `${Math.round(v)} ms` : `${(v / 1000).toFixed(v < 10000 ? 2 : 1)} s`;
+const hhmm = (t) => new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+const hms = (t) => new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+const ago = (s) => s < 60 ? `${Math.round(s)} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let seen = new Set(), lastData = 0;
+
+function niceMax(v, whole) {
+  // 4 grid steps; for counts every step is a whole number
+  const raw = Math.max(v, whole ? 4 : 1) / 4, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 2.5, 5, 10]) { const step = m * p; if (step >= raw && (!whole || Number.isInteger(step))) return step * 4; }
+  return 40 * p;
+}
+
+function axes(series, max, fmt) {
+  const W = 600, H = 200, L = 44, B = 22, T = 8, pw = W - L - 8, ph = H - B - T;
+  let g = "";
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ph - (ph * i) / 4;
+    g += `<line x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="${css("--line")}"/><text x="${L - 6}" y="${y + 3}" text-anchor="end">${fmt((max * i) / 4)}</text>`;
+  }
+  const step = Math.max(1, Math.round(series.length / 6));
+  series.forEach((b, i) => { if (i % step === 0) g += `<text x="${L + (pw * (i + 0.5)) / series.length}" y="${H - 6}" text-anchor="middle">${hhmm(b.t)}</text>`; });
+  return {g, L, T, pw, ph};
+}
+
+function drawTraffic(series) {
+  const max = niceMax(Math.max(...series.map((b) => b.requests), 1), true);
+  const {g, L, T, pw, ph} = axes(series, max, (v) => Math.round(v));
+  const bw = pw / series.length;
+  let bars = "";
+  series.forEach((b, i) => {
+    const x = L + i * bw + bw * 0.15, w = bw * 0.7;
+    const hOk = (ph * (b.requests - b.errors)) / max, hErr = (ph * b.errors) / max;
+    if (b.requests) bars += `<rect x="${x}" y="${T + ph - hOk - hErr}" width="${w}" height="${hErr}" rx="2" fill="${css("--bad")}"><title>${hhmm(b.t)}: ${b.errors} failed</title></rect>` +
+      `<rect x="${x}" y="${T + ph - hOk}" width="${w}" height="${hOk}" rx="2" fill="${css("--accent")}"><title>${hhmm(b.t)}: ${b.requests} requests</title></rect>`;
+  });
+  $("c-traffic").innerHTML = g + bars;
+}
+
+function drawLatency(series) {
+  const vals = series.flatMap((b) => [b.avg_ms, b.p95_ms]).filter((v) => v != null);
+  const max = niceMax(Math.max(...vals, 1));
+  const {g, L, T, pw, ph} = axes(series, max, (v) => ms(v));
+  const line = (key, color) => {
+    let d = "", dots = "";
+    series.forEach((b, i) => {
+      if (b[key] == null) return;
+      const x = L + (pw * (i + 0.5)) / series.length, y = T + ph - (ph * b[key]) / max;
+      d += `${d ? "L" : "M"}${x},${y}`;
+      dots += `<circle cx="${x}" cy="${y}" r="3" fill="${color}"><title>${hhmm(b.t)}: ${ms(b[key])}</title></circle>`;
+    });
+    return (d ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>` : "") + dots;
+  };
+  $("c-latency").innerHTML = g + line("p95_ms", css("--blue")) + line("avg_ms", css("--accent"));
+}
+
+function render(m) {
+  lastData = Date.now();
+  setLive(true);
+  $("k-rpm").textContent = m.requests_per_min;
+  $("k-rpm-n").textContent = `${m.requests_window} in the last ${m.window_min} min`;
+  $("k-err").textContent = m.errors_window;
+  $("k-err-n").textContent = `${m.error_rate}% error rate, last ${m.window_min} min`;
+  $("k-err-card").classList.toggle("bad", m.errors_window > 0);
+  $("k-avg").textContent = ms(m.avg_latency_ms);
+  $("k-p95").textContent = ms(m.p95_latency_ms);
+  $("k-dev").textContent = m.active_devices;
+  drawTraffic(m.series);
+  drawLatency(m.series);
+
+  $("t-kinds").innerHTML = m.kinds.length ? m.kinds.map((k) =>
+    `<tr><td>${esc(k.kind)}</td><td class="num">${k.count}</td><td class="num">${k.errors ? `<span class="tag err">${k.errors}</span>` : "0"}</td><td class="num">${ms(k.avg_ms)}</td><td class="num">${ms(k.p95_ms)}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">No requests yet. Use the app and they appear here.</td></tr>`;
+
+  $("t-devices").innerHTML = m.devices.length ? m.devices.map((d) =>
+    `<tr><td>${esc(d.device)}${d.connected ? ' <span class="tag ok">connected</span>' : ""}</td><td class="num muted">${d.connected ? "now" : ago(m.now - d.last_seen)}</td></tr>`).join("")
+    : `<tr><td colspan="2" class="empty">No active devices.</td></tr>`;
+
+  const h = m.hub;
+  $("h-status").innerHTML = h.up ? '<span class="tag ok">Up</span>' : '<span class="tag err">Down</span>';
+  $("h-beat").textContent = h.last_heartbeat_s == null ? "never" : ago(h.last_heartbeat_s);
+  $("h-up").textContent = h.uptime_s == null ? "–" : h.uptime_s < 3600 ? `${Math.round(h.uptime_s / 60)} min` : `${(h.uptime_s / 3600).toFixed(1)} h`;
+  $("h-ollama").innerHTML = h.ollama_up == null ? "–" : h.ollama_up ? '<span class="tag ok">reachable</span>' : '<span class="tag err">unreachable</span>';
+  $("h-busy").textContent = h.ai_busy == null ? "–" : h.ai_busy ? "working on a request" : "idle";
+  $("h-mem").textContent = h.rss_mb == null ? "–" : `${h.rss_mb} MB`;
+  $("h-load").textContent = h.load == null ? "–" : h.load;
+  const hp = $("hubpill");
+  hp.className = "pill " + (h.up ? "live" : "down");
+  hp.lastElementChild.textContent = h.up ? "Home Hub up" : "Home Hub down";
+
+  const fresh = new Set();
+  $("t-log").innerHTML = m.recent.length ? m.recent.map((e) => {
+    const key = `${e.ts}|${e.kind}|${e.client}`;
+    fresh.add(key);
+    const cls = seen.size && !seen.has(key) ? "new" : "";
+    return `<tr class="${cls}"><td class="muted">${hms(e.ts)}</td><td>${esc(e.kind)}</td><td>${e.ok ? '<span class="tag ok">ok</span>' : '<span class="tag err">error</span>'}</td>` +
+      `<td class="num">${ms(e.latency_ms)}</td><td>${esc(e.client)}</td><td class="muted">${esc(e.detail)}</td></tr>`;
+  }).join("") : `<tr><td colspan="6" class="empty">Waiting for the first request…</td></tr>`;
+  seen = fresh;
+}
+
+let es;
+function connect() {
+  if (es) es.close();
+  es = new EventSource(`/api/stream?window=${$("win").value}`);
+  es.onmessage = (ev) => render(JSON.parse(ev.data));
+  es.onerror = () => setLive(false);
+}
+function setLive(ok) {
+  const p = $("live");
+  p.className = "pill " + (ok ? "live" : "down");
+  p.lastElementChild.textContent = ok ? `Live · updated ${Math.max(0, Math.round((Date.now() - lastData) / 1000))} s ago` : "Reconnecting…";
+}
+setInterval(() => setLive(Date.now() - lastData < 6000), 1000);
+$("win").addEventListener("change", connect);
+connect();
+</script>
+</body>
+</html>
