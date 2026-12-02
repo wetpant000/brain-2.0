@@ -266,14 +266,15 @@ Components in the circuit:
 - `WRITE_CALENDAR`
 <!-- whack:end -->
 
-<!-- whack:auto:structure fp=a48345c35c -->
+<!-- whack:auto:structure fp=36fc16418b -->
 ## Project structure
 
-- `android/`: 27 files, Kotlin
+- `android/`: 38 files, Kotlin
 - `deck/`: 15 files, HTML
 - `demo/`: 30 files
+- `docs/`: 2 files
 - `hub/`: 8 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
-- `observability/`: 3 files, Python. Pendant MCP observability service, separate from the phone app, the pendant and the Home Hub.
+- `observability/`: 3 files, Python. Brain 2.0 observability service, separate from the phone app, the pendant and the Home Hub.
 - `pendant/`: 7 files, Python. Encrypted MQTT link shared by the laptop sensor (and tests).
 - `tools/`: 10 files, Python
 <!-- whack:end -->
