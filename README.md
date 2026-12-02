@@ -167,10 +167,10 @@ Without Wokwi, press Space or P in the laptop camera window.
 
 ## Technical reference
 
-<!-- whack:auto:stack fp=6b1c693181 -->
+<!-- whack:auto:stack fp=deebdafcca -->
 ## Tech stack
 
-**Languages:** Python (19 files), Kotlin (17 files), HTML (13 files), Shell (4 files), CSS (1 files), Arduino C++ (1 files)
+**Languages:** Python (22 files), Kotlin (17 files), HTML (14 files), Shell (5 files), CSS (1 files), Arduino C++ (1 files)
 
 | Technology | Used for |
 |---|---|
@@ -204,8 +204,10 @@ Models referenced in the code:
 - `whisper-base`
 <!-- whack:end -->
 
-<!-- whack:auto:evaluation fp=2f7dfce620 -->
+<!-- whack:auto:evaluation fp=44df80787b -->
 ## Evaluation
+
+Metrics tracked in the code: latency_ms.
 
 3 test file(s): `android/app/src/test/java/com/pendant/mcp/ScreenshotTest.kt`, `tools/whackiest/tests/test_classify.py`, `tools/whackiest/tests/test_readme.py`
 <!-- whack:end -->
@@ -262,13 +264,14 @@ Components in the circuit:
 - `WRITE_CALENDAR`
 <!-- whack:end -->
 
-<!-- whack:auto:structure fp=4a90561427 -->
+<!-- whack:auto:structure fp=a48345c35c -->
 ## Project structure
 
 - `android/`: 27 files, Kotlin
 - `deck/`: 15 files, HTML
-- `demo/`: 28 files
-- `hub/`: 7 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
+- `demo/`: 30 files
+- `hub/`: 8 files, Python. On-hub AI: Whisper (speech), OCR + Moondream (vision), Qwen2.5-3B (reasoning + MCP tool calls).
+- `observability/`: 3 files, Python. Pendant MCP observability service, separate from the phone app, the pendant and the Home Hub.
 - `pendant/`: 7 files, Python. Encrypted MQTT link shared by the laptop sensor (and tests).
 - `tools/`: 10 files, Python
 <!-- whack:end -->
